@@ -1,6 +1,6 @@
 # CAREERPILOT AI — PERSISTENT TASK BOARD
 
-**Current Phase:** Phase 0 — Foundation, Repo, DB & Config (`P0-01` Completed; `P0-02` & `P0-03` Ready)  
+**Current Phase:** Phase 0 — Foundation, Repo, DB & Config (`P0-01`, `P0-02`, `P0-04`, `P0-06` Completed; `P0-03` Live PG18 Ping Pending; `P0-05` In Progress)  
 **Coordinator:** Lead Orchestrator (CTO)  
 **Active Specialists (Pre-Phase 0 / Phase 0):** `software-architect`, `devops-engineer`, `backend-engineer`, `frontend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` and `ai-engineer` inactive until Phases 2–3)*  
 **Status Legend:** `PLANNED` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTING` | `FAILED` | `COMPLETED`
@@ -49,7 +49,7 @@
 - **Expected Output:** Signed-off 42-table ERD and `/api/v1` DTO/endpoint contract specifications.
 - **Acceptance Criteria:** All 42 tables in `MASTER_SPEC.md` §20 accounted for 1:1; approval DB constraint & auth guard defined; zero unresolved interface conflicts across consulted specialists.
 - **Tests Required:** Orchestrator & specialist sign-off review checklist verifying 42-table mapping, state machine transition table, and API pagination/error envelopes.
-- **Status:** `READY`
+- **Status:** `COMPLETED`
 
 ### Task `P0-03`: Local PostgreSQL 18 Infrastructure, `.env.example` & Dev Scripts
 - **Objective:** Provision pinned Docker Compose PostgreSQL 18 (`postgres:18-alpine`) as default local DB, document local PostgreSQL 18 fallback, and create PowerShell `uv` dev helpers.
@@ -60,7 +60,7 @@
 - **Expected Output:** Validated `postgres:18-alpine` Compose stack, `.env.example`, PowerShell dev script, and `DEPLOYMENT.md`.
 - **Acceptance Criteria:** `docker compose config` passes; Postgres 18 starts cleanly (or local PG 18 fallback verified if Docker daemon unavailable) and `SELECT version();` confirms `PostgreSQL 18.x`; `careerpilot_test` DB is isolated from dev DB; zero hardcoded secrets.
 - **Tests Required:** `docker compose config`, live DB connection + `SELECT version();` check for PG 18.x, and `qa-engineer` `STEP G` verification before merge to `main`.
-- **Status:** `READY`
+- **Status:** `TESTING` *(files verified & merged; live Docker PG 18 `SELECT version()` pending Docker Desktop start)*
 
 ### Task `P0-04`: Backend Modular Monolith Core & Security/Health Baseline
 - **Objective:** Bootstrap Python 3.11.3 (`uv`) FastAPI project with strict config, `psycopg[binary]` DB layer, RFC 7807 error handling, single-user auth guard, and clean 13-module layout.
@@ -71,7 +71,7 @@
 - **Expected Output:** Reproducible `uv` Python 3.11.3 environment, running FastAPI core, and passing unit/API health & security tests.
 - **Acceptance Criteria:** `uv run python --version` is `3.11.3`; `uv run ruff check` (incl. `S` security rules), `uv run mypy app`, and `uv run pytest --cov=app` pass; `/api/v1/health/ready` returns `200` on healthy DB and `503` when DB fails; `DEBUG=false` hides stack traces; single-user auth rejects unauthorized protected requests (`401`).
 - **Tests Required:** Config & URL normalization unit tests, pagination/RFC 7807 tests, CORS & auth `401`/`200` tests, `/api/v1/health/ready` (`200` & `503`) integration tests, plus `qa-engineer` `STEP G` verification.
-- **Status:** `PLANNED`
+- **Status:** `COMPLETED`
 
 ### Task `P0-05`: Core SQLAlchemy 2.0 Models & Baseline Alembic Migration (`0001`)
 - **Objective:** Implement Phase 0 core models and verify forward/rollback/drift-free Alembic migrations against PostgreSQL 18 (`careerpilot_test`).
@@ -82,7 +82,7 @@
 - **Expected Output:** Idempotent `0001_initial_core_schema.py` migration verified against PostgreSQL 18 `careerpilot_test`.
 - **Acceptance Criteria:** `alembic upgrade head`, `alembic downgrade base`, `alembic upgrade head`, and `alembic check` (zero metadata drift) succeed against `careerpilot_test`; `automation_runs` unique partial lock and FK/UTC defaults enforced at DB level; `conftest.py` blocks migrations against non-`*_test` DBs.
 - **Tests Required:** Pytest Alembic round-trip (`upgrade` → `downgrade` → `upgrade`), `alembic check`, DB constraint/rollback/transaction tests, and `qa-engineer` `STEP G` verification.
-- **Status:** `PLANNED`
+- **Status:** `IN_PROGRESS`
 
 ### Task `P0-06`: Frontend Calm Tech Shell (Pinned React 18 + Vite + TS + Tailwind + Shadcn)
 - **Objective:** Bootstrap typed React 18 dashboard shell with all 11 spec routes + `/profile` + `/calendar`, header notification slot, Calm Tech UI primitives, and mocked health integration tests.
@@ -93,7 +93,7 @@
 - **Expected Output:** Buildable, linted, unit-tested React 18 SPA ready for backend integration.
 - **Acceptance Criteria:** `npm run typecheck` (`tsc --noEmit`), `npm run lint`, `npm run build`, and `npm test` (Vitest) pass with zero errors; React version pinned to `18.x`; zero mock job data; DOMPurify & URL sanitizer tested.
 - **Tests Required:** Vitest + React Testing Library tests covering all routes, `200` healthy vs `503`/unreachable health indicator, loading/error/empty primitives, and DOMPurify/`javascript:` URL rejection, plus `qa-engineer` `STEP G` verification.
-- **Status:** `PLANNED`
+- **Status:** `COMPLETED`
 
 ### Task `P0-07`: CI Workflow & Final Phase 0 Integration, QA & Security Gate
 - **Objective:** Automate backend/frontend checks in GitHub Actions and execute independent Phase 0 integration, QA, and security verification on merged `main`.
