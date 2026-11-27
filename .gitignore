@@ -52,6 +52,7 @@ data/candidate/
 *.db
 
 # OS & Editors
+.worktrees/
 .DS_Store
 Thumbs.db
 .vscode/*
