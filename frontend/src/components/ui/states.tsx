@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AlertCircle, Inbox, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Inbox, Loader2, RefreshCw, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -84,7 +84,7 @@ export function ErrorState({
 }
 
 export interface EmptyStateProps {
-  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  icon?: LucideIcon | React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
   action?: React.ReactNode;

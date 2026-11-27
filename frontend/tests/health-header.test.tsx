@@ -84,7 +84,7 @@ describe("Header API health badge and degraded banner", () => {
   });
 
   it("renders Backend Offline and banner when fetch fails", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
       new TypeError("Failed to fetch")
     );
 

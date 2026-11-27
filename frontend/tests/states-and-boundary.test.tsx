@@ -50,15 +50,15 @@ describe("UI state primitives and ErrorBoundary", () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     let shouldThrow = true;
 
-    function Wrapper() {
-      return (
-        <ErrorBoundary>
-          <ThrowingChild shouldThrow={shouldThrow} />
-        </ErrorBoundary>
-      );
+    function DynamicChild() {
+      return <ThrowingChild shouldThrow={shouldThrow} />;
     }
 
-    render(<Wrapper />);
+    render(
+      <ErrorBoundary>
+        <DynamicChild />
+      </ErrorBoundary>
+    );
     expect(screen.getByRole("alert")).toHaveTextContent("Simulated render crash");
 
     shouldThrow = false;

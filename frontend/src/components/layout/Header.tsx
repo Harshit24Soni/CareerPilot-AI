@@ -1,11 +1,11 @@
 import { Link, useLocation } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { Bell, Menu, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { getRouteMetadata } from "@/components/layout/nav-config";
-import { fetchHealthReady, type HealthReadyResponse } from "@/lib/api-client";
+import { useHealthReady } from "@/hooks/use-health-ready";
+import { type HealthReadyResponse } from "@/lib/api-client";
 
 export interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -61,12 +61,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   const location = useLocation();
   const routeMeta = getRouteMetadata(location.pathname);
 
-  const healthQuery = useQuery({
-    queryKey: ["health", "ready"],
-    queryFn: fetchHealthReady,
-    refetchInterval: 30_000,
-    retry: 1,
-  });
+  const healthQuery = useHealthReady();
 
   const badge = getHealthBadgeProps(
     healthQuery.isLoading,

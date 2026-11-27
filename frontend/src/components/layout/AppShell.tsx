@@ -1,22 +1,16 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Lock } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { fetchHealthReady } from "@/lib/api-client";
+import { useHealthReady } from "@/hooks/use-health-ready";
 import { useUiStore } from "@/stores/ui-store";
 
 export function AppShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isAuthRequired = useUiStore((s) => s.isAuthRequired);
 
-  const healthQuery = useQuery({
-    queryKey: ["health", "ready"],
-    queryFn: fetchHealthReady,
-    refetchInterval: 30_000,
-    retry: 1,
-  });
+  const healthQuery = useHealthReady();
 
   const isDegraded =
     !healthQuery.isLoading &&
