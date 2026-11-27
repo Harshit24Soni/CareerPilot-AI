@@ -80,9 +80,11 @@ async def api_client(test_settings: Settings) -> AsyncIterator[httpx.AsyncClient
 
     application = create_app(test_settings)
     transport = httpx.ASGITransport(app=application)
-    async with application.router.lifespan_context(application):
-        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
-            yield client
+    async with (
+        application.router.lifespan_context(application),
+        httpx.AsyncClient(transport=transport, base_url="http://testserver") as client,
+    ):
+        yield client
 
 
 def assert_problem_detail(

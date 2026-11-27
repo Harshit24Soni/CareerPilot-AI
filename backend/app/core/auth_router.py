@@ -55,7 +55,7 @@ async def login(
         authenticated=True,
         actor=ACTOR_CANDIDATE,
         access_token=access_token,
-        token_type="bearer",
+        token_type="bearer",  # noqa: S106
         expires_at=expires_at,
     )
 

@@ -29,8 +29,9 @@ def build_connect_args(database_url: str) -> dict[str, Any]:
 
 def create_engine_for_url(database_url: str, settings: Settings) -> AsyncEngine:
     """Create a configured SQLAlchemy 2.0 AsyncEngine."""
-    pool_size = min(settings.db_pool_size, 3) if is_transaction_pooler_url(database_url) else settings.db_pool_size
-    max_overflow = min(settings.db_max_overflow, 2) if is_transaction_pooler_url(database_url) else settings.db_max_overflow
+    is_pooler = is_transaction_pooler_url(database_url)
+    pool_size = min(settings.db_pool_size, 3) if is_pooler else settings.db_pool_size
+    max_overflow = min(settings.db_max_overflow, 2) if is_pooler else settings.db_max_overflow
     return create_async_engine(
         database_url,
         echo=False,
@@ -57,7 +58,9 @@ class DatabaseManager:
     async def dispose(self) -> None:
         await self.engine.dispose()
 
-    async def check_health(self, timeout_seconds: float | None = None) -> tuple[bool, float, str | None]:
+    async def check_health(
+        self, timeout_seconds: float | None = None
+    ) -> tuple[bool, float, str | None]:
         """Run a bounded `SELECT 1` probe and return `(ok, latency_ms, sanitized_error)`."""
         timeout = timeout_seconds or self.settings.db_health_timeout_seconds
         started = time.perf_counter()

@@ -31,7 +31,9 @@ def test_session_token_roundtrip_and_tamper_rejection(test_settings: Settings) -
     assert verify_session_token(tampered, test_settings) is None
 
 
-def test_expired_session_token_is_rejected(test_settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_expired_session_token_is_rejected(
+    test_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
     expired_settings = Settings(
         session_secret=test_settings.session_secret.get_secret_value(),
         session_ttl_hours=1,

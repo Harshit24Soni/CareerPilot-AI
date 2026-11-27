@@ -54,4 +54,5 @@ def test_settings_allowed_origins_parsing_and_wildcard_rejection() -> None:
 
 
 def test_extract_database_name() -> None:
-    assert extract_database_name("postgresql+psycopg://u:p@localhost:5433/careerpilot_test") == "careerpilot_test"
+    url = "postgresql+psycopg://u:p@localhost:5433/careerpilot_test"
+    assert extract_database_name(url) == "careerpilot_test"

@@ -60,7 +60,7 @@ class AuthLoginResponse(BaseModel):
     authenticated: bool
     actor: str
     access_token: str
-    token_type: Literal["bearer"] = "bearer"
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_at: datetime
 
 

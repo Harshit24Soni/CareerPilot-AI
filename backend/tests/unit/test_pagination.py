@@ -28,7 +28,9 @@ def test_pagination_sort_by_allowlist_validation() -> None:
     params_none = PaginationParams(page=1, page_size=20, sort_by=None, sort_order="desc")
     assert params_none.validate_sort_by({"published_at"}, default="published_at") == "published_at"
 
-    params_bad = PaginationParams(page=1, page_size=20, sort_by="drop_table_users", sort_order="desc")
+    params_bad = PaginationParams(
+        page=1, page_size=20, sort_by="drop_table_users", sort_order="desc"
+    )
     with pytest.raises(ValidationAppError) as exc_info:
         params_bad.validate_sort_by({"published_at", "total_score"})
     assert exc_info.value.status_code == 422

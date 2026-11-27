@@ -166,7 +166,9 @@ class Settings(BaseSettings):
     @classmethod
     def _reject_wildcard_origin(cls, value: list[str]) -> list[str]:
         if "*" in value:
-            raise ValueError("Wildcard '*' is forbidden in ALLOWED_ORIGINS when credentials are used.")
+            raise ValueError(
+                "Wildcard '*' is forbidden in ALLOWED_ORIGINS when credentials are used."
+            )
         return value
 
     @property

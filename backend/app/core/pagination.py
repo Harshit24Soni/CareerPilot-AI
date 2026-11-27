@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import AbstractSet
+from collections.abc import Set as AbstractSet
 from typing import Generic, Literal, TypeVar
 
 from fastapi import Query

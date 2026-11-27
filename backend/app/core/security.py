@@ -169,9 +169,14 @@ def validate_http_url(url: str, *, field_name: str = "url") -> str:
     if not candidate:
         raise ValidationAppError(
             detail="URL cannot be empty.",
-            errors=[ErrorItem(field=field_name, code="invalid_url", message="URL cannot be empty.")],
+            errors=[
+                ErrorItem(field=field_name, code="invalid_url", message="URL cannot be empty.")
+            ],
         )
-    if any(ch in _CONTROL_CHARS_RE_SET for ch in candidate) or any(ch.isspace() for ch in candidate):
+    has_bad_chars = any(ch in _CONTROL_CHARS_RE_SET for ch in candidate) or any(
+        ch.isspace() for ch in candidate
+    )
+    if has_bad_chars:
         raise ValidationAppError(
             detail="URL contains invalid whitespace or control characters.",
             errors=[
@@ -234,13 +239,18 @@ class RequestContextAndPNAMiddleware(BaseHTTPMiddleware):
             request_id_ctx.reset(token)
 
         response.headers["X-Request-ID"] = request_id
-        if (
-            request.method == "OPTIONS"
-            and request.headers.get("access-control-request-private-network", "").lower() == "true"
-        ):
+        if request.method == "OPTIONS":
             origin = (request.headers.get("origin") or "").rstrip("/")
-            if origin in self.allowed_origins:
+            pna_requested = (
+                request.headers.get("access-control-request-private-network", "").lower() == "true"
+            )
+            if pna_requested and origin in self.allowed_origins:
                 response.headers["Access-Control-Allow-Private-Network"] = "true"
+            elif (
+                origin not in self.allowed_origins
+                and "Access-Control-Allow-Private-Network" in response.headers
+            ):
+                del response.headers["Access-Control-Allow-Private-Network"]
         return response
 
 
@@ -253,6 +263,7 @@ def configure_cors_and_security_middleware(app: FastAPI, settings: Settings) -> 
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        allow_private_network=True,
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(
