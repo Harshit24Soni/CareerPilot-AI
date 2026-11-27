@@ -78,6 +78,8 @@ def create_session_token(
 
 def verify_session_token(token: str, settings: Settings) -> tuple[str, datetime] | None:
     """Verify an HMAC-SHA256 signed session token; return `(actor, expires_at)` or `None`."""
+    if not token.startswith("cp_"):
+        return None
     raw = token.removeprefix("cp_")
     if "." not in raw:
         return None
@@ -211,7 +213,7 @@ def resolve_safe_storage_path(storage_root: Path, relative_path: str | Path) -> 
             errors=[ErrorItem(field="file_path", code="invalid_path", message="Invalid path.")],
         )
     rel = Path(raw_str)
-    if rel.is_absolute() or ".." in rel.parts:
+    if rel.is_absolute() or bool(rel.drive) or bool(rel.root) or ".." in rel.parts:
         raise ForbiddenError(detail="Access outside configured storage root is forbidden.")
 
     root_resolved = storage_root.resolve()

@@ -56,3 +56,35 @@ def test_settings_allowed_origins_parsing_and_wildcard_rejection() -> None:
 def test_extract_database_name() -> None:
     url = "postgresql+psycopg://u:p@localhost:5433/careerpilot_test"
     assert extract_database_name(url) == "careerpilot_test"
+
+
+@pytest.mark.parametrize("bad_secret", ["", "   ", "\t\n"])
+def test_settings_rejects_empty_or_whitespace_secrets(bad_secret: str) -> None:
+    with pytest.raises(ValidationError, match="API_AUTH_TOKEN"):
+        Settings(api_auth_token=bad_secret)
+    with pytest.raises(ValidationError, match="SESSION_SECRET"):
+        Settings(session_secret=bad_secret)
+
+
+def test_settings_production_secret_requirements() -> None:
+    valid_secret = "a" * 32
+    # Reject default dev secrets in production
+    with pytest.raises(ValidationError, match="API_AUTH_TOKEN"):
+        Settings(app_env="production", session_secret=valid_secret)
+    with pytest.raises(ValidationError, match="SESSION_SECRET"):
+        Settings(app_env="production", api_auth_token=valid_secret)
+
+    # Reject short (< 32 chars) secrets in production
+    with pytest.raises(ValidationError, match="API_AUTH_TOKEN"):
+        Settings(app_env="production", api_auth_token="too-short", session_secret=valid_secret)
+    with pytest.raises(ValidationError, match="SESSION_SECRET"):
+        Settings(app_env="production", api_auth_token=valid_secret, session_secret="too-short")
+
+    # Accept valid >= 32-char non-default secrets in production
+    prod = Settings(
+        app_env="production",
+        api_auth_token="prod-api-token-1234567890abcdefgh",
+        session_secret="prod-session-sec-1234567890abcdef",
+    )
+    assert prod.is_production is True
+    assert prod.enforce_all_reads is True

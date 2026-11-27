@@ -29,6 +29,7 @@ def test_session_token_roundtrip_and_tamper_rejection(test_settings: Settings) -
 
     tampered = token[:-4] + "AAAA"
     assert verify_session_token(tampered, test_settings) is None
+    assert verify_session_token(token.removeprefix("cp_"), test_settings) is None
 
 
 def test_expired_session_token_is_rejected(
@@ -91,6 +92,9 @@ def test_resolve_safe_storage_path_blocks_traversal(tmp_path: Path) -> None:
 
     with pytest.raises(ForbiddenError):
         resolve_safe_storage_path(storage_root, str(tmp_path / "outside.pdf"))
+
+    with pytest.raises(ForbiddenError):
+        resolve_safe_storage_path(storage_root, "/rooted/file.pdf")
 
     with pytest.raises(ValidationAppError):
         resolve_safe_storage_path(storage_root, "bad\x00path.pdf")

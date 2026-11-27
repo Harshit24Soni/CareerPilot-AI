@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+_DEFAULT_API_AUTH_TOKEN = "local-dev-token-change-before-deploy"  # noqa: S105
+_DEFAULT_SESSION_SECRET = "local-dev-session-secret-change-before-deploy"  # noqa: S105
 
 DEFAULT_TARGET_LOCATIONS: list[str] = [
     "Bengaluru",
@@ -116,9 +119,9 @@ class Settings(BaseSettings):
     db_max_overflow: int = Field(default=5, ge=0, le=20)
     db_health_timeout_seconds: float = Field(default=2.0, gt=0.1, le=30.0)
 
-    api_auth_token: SecretStr = SecretStr("local-dev-token-change-before-deploy")
+    api_auth_token: SecretStr = SecretStr(_DEFAULT_API_AUTH_TOKEN)
     session_secret: SecretStr = Field(
-        default=SecretStr("local-dev-session-secret-change-before-deploy"),
+        default=SecretStr(_DEFAULT_SESSION_SECRET),
         validation_alias=AliasChoices("SESSION_SECRET", "AUTH_SECRET_KEY"),
     )
     auth_passphrase: SecretStr | None = None
@@ -170,6 +173,29 @@ class Settings(BaseSettings):
                 "Wildcard '*' is forbidden in ALLOWED_ORIGINS when credentials are used."
             )
         return value
+
+    @model_validator(mode="after")
+    def _validate_auth_secrets(self) -> Self:
+        api_token = self.api_auth_token.get_secret_value()
+        sess_secret = self.session_secret.get_secret_value()
+
+        if not api_token.strip():
+            raise ValueError("API_AUTH_TOKEN must not be empty or whitespace-only.")
+        if not sess_secret.strip():
+            raise ValueError("SESSION_SECRET must not be empty or whitespace-only.")
+
+        if self.is_production:
+            if api_token == _DEFAULT_API_AUTH_TOKEN or len(api_token) < 32:
+                raise ValueError(
+                    "In production, API_AUTH_TOKEN must not use the dev default and must be "
+                    "at least 32 characters."
+                )
+            if sess_secret == _DEFAULT_SESSION_SECRET or len(sess_secret) < 32:
+                raise ValueError(
+                    "In production, SESSION_SECRET must not use the dev default and must be "
+                    "at least 32 characters."
+                )
+        return self
 
     @property
     def is_production(self) -> bool:
