@@ -1,6 +1,6 @@
 # CAREERPILOT AI — PERSISTENT TASK BOARD
 
-**Current Phase:** Pre-Phase 0 (Architecture Verified — Awaiting Explicit Product Owner Authorization)  
+**Current Phase:** Phase 0 — Foundation, Repo, DB & Config (`P0-01` Completed; `P0-02` & `P0-03` Ready)  
 **Coordinator:** Lead Orchestrator (CTO)  
 **Active Specialists (Pre-Phase 0 / Phase 0):** `software-architect`, `devops-engineer`, `backend-engineer`, `frontend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` and `ai-engineer` inactive until Phases 2–3)*  
 **Status Legend:** `PLANNED` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTING` | `FAILED` | `COMPLETED`
@@ -11,7 +11,7 @@
 
 | Phase | Milestone Name | Scope Summary | Gate Status |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | Foundation, Repo, DB & Config | Git init + baseline commit (`main`), `uv`/Python 3.11.3 + Node 22/React 18 skeletons, Docker `postgres:18-alpine` (local PG 18 fallback), core Alembic `0001` migration (5 core tables), CI, health checks, core docs | `PLANNED` (Awaiting Authorization) |
+| **Phase 0** | Foundation, Repo, DB & Config | Git init + baseline commit (`main`), `uv`/Python 3.11.3 + Node 22/React 18 skeletons, Docker `postgres:18-alpine` (local PG 18 fallback), core Alembic `0001` migration (5 core tables), CI, health checks, core docs | `IN_PROGRESS` |
 | **Phase 1** | Candidate Profile & Resume Ingestion | Alembic `0002` (8 candidate + 6 resume tables), Candidate CRUD + verification workflow, PDF/DOCX parser, immutable master resume store, Profile UI | `PLANNED` |
 | **Phase 2** | Discovery Engine & Company Registry | Alembic `0003` (companies/sources/jobs tables), 100–150 company YAML registry, `BaseSourceAdapter`, Greenhouse/Lever/Ashby/career-page/alert adapters, normalization, dedup/expiration, APScheduler + GHA, `SOURCE_INTEGRATION_GUIDE.md` | `PLANNED` |
 | **Phase 3** | Eligibility, AI Matching & PPO Intel | Alembic `0004` (`job_matches`, `ai_analysis_runs`), deterministic eligibility rules, 7-weight scoring, Ollama/ST/Gemini/deterministic fallback, PPO classifier, `AI_MATCHING_DESIGN.md` | `PLANNED` |
@@ -38,7 +38,7 @@
 - **Expected Output:** Initialized Git repo on `main` with baseline commit and complete governance templates.
 - **Acceptance Criteria:** `git log -1` shows baseline commit on `main`; all existing spec/architecture files intact; secrets, env files, caches, uploads, and dumps are ignored.
 - **Tests Required:** `git status`, `git log -1`, and `git check-ignore -v` on `.env`, `.env.local`, `.venv/`, `backend/__pycache__/`, `frontend/node_modules/`, `frontend/playwright-report/`, `uploads/resume.pdf`, `backup.sql`.
-- **Status:** `PLANNED`
+- **Status:** `COMPLETED`
 
 ### Task `P0-02`: Architecture Contract Lock (42-Table Blueprint & `/api/v1` Contracts)
 - **Objective:** Lock the canonical 42-table database blueprint and `/api/v1` REST contracts before parallel backend/frontend coding.
@@ -49,7 +49,7 @@
 - **Expected Output:** Signed-off 42-table ERD and `/api/v1` DTO/endpoint contract specifications.
 - **Acceptance Criteria:** All 42 tables in `MASTER_SPEC.md` §20 accounted for 1:1; approval DB constraint & auth guard defined; zero unresolved interface conflicts across consulted specialists.
 - **Tests Required:** Orchestrator & specialist sign-off review checklist verifying 42-table mapping, state machine transition table, and API pagination/error envelopes.
-- **Status:** `PLANNED`
+- **Status:** `READY`
 
 ### Task `P0-03`: Local PostgreSQL 18 Infrastructure, `.env.example` & Dev Scripts
 - **Objective:** Provision pinned Docker Compose PostgreSQL 18 (`postgres:18-alpine`) as default local DB, document local PostgreSQL 18 fallback, and create PowerShell `uv` dev helpers.
@@ -60,7 +60,7 @@
 - **Expected Output:** Validated `postgres:18-alpine` Compose stack, `.env.example`, PowerShell dev script, and `DEPLOYMENT.md`.
 - **Acceptance Criteria:** `docker compose config` passes; Postgres 18 starts cleanly (or local PG 18 fallback verified if Docker daemon unavailable) and `SELECT version();` confirms `PostgreSQL 18.x`; `careerpilot_test` DB is isolated from dev DB; zero hardcoded secrets.
 - **Tests Required:** `docker compose config`, live DB connection + `SELECT version();` check for PG 18.x, and `qa-engineer` `STEP G` verification before merge to `main`.
-- **Status:** `PLANNED`
+- **Status:** `READY`
 
 ### Task `P0-04`: Backend Modular Monolith Core & Security/Health Baseline
 - **Objective:** Bootstrap Python 3.11.3 (`uv`) FastAPI project with strict config, `psycopg[binary]` DB layer, RFC 7807 error handling, single-user auth guard, and clean 13-module layout.

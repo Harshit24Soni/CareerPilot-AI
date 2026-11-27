@@ -1,0 +1,36 @@
+# CAREERPILOT AI — ARCHITECTURE DECISION RECORDS (DECISIONS)
+
+All architectural and cross-module interface decisions made by the Lead Orchestrator are logged here.
+
+---
+
+## ADR-001: Coordinator-Driven Teamwork Over Swarm Mode
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Context:** CareerPilot AI requires tightly coupled database, API, UI, and safety-gate contracts across 13 modules and strict consultation before coding (`ORCHESTRATOR_INSTRUCTIONS.md` §3–§5).
+- **Decision:** Use Coordinator-Driven Teamwork (`define_subagent` + `invoke_subagent` with isolated git worktrees/branches per writer) rather than Swarm mode, activating only specialists required for the active phase.
+- **Consequences:** Prevents concurrent schema drift and file collisions; enforces `STEP G` QA verification prior to merging any branch to `main`.
+
+## ADR-002: Pinned PostgreSQL 18 Docker Default & Incremental Alembic Migrations (`0001`–`0005`)
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Context:** Local PostgreSQL 18 is installed on Windows, and Docker Desktop is available. Freezing all 42 tables in Phase 0 (`0001`) before Phase 2–4 discovery/AI/automation implementation creates premature schema churn.
+- **Decision:**
+  1. Pin Docker Compose to `postgres:18-alpine` (mounting `/var/lib/postgresql`, default host port `${POSTGRES_PORT:-5433}:5432` to avoid port `5432` collision with local PG 18) as the default local dev DB, keeping local PostgreSQL 18 as documented fallback.
+  2. Lock the full 42-table ERD blueprint in `docs/DATABASE_SCHEMA.md` (`P0-02`), while executing Alembic migrations incrementally per phase (`0001` 5 core/audit/settings tables in Phase 0; `0002`–`0005` in Phases 1–4) with `backend-engineer` as the sole migration author.
+  3. Omit `pgvector`; cache embeddings in JSONB/disk and compare in-memory via `numpy`.
+- **Consequences:** Clean, testable Phase 0 baseline migration without divergent Alembic heads or unnecessary custom Postgres images.
+
+## ADR-003: Phase 2 Normalization Placement & `matching/ppo/` Boundary
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Context:** `MASTER_SPEC.md` §28 lists normalization under Phase 3, while ingestion adapters in Phase 2 (`MASTER_SPEC.md` §9, §12) naturally emit normalized jobs and deduplicate at write time. Also §16 describes a dedicated PPO module.
+- **Decision:** Execute job normalization, deduplication, and expiration tracking inside Phase 2 (`discovery`/`jobs` with `discovery-engineer`), and house PPO analysis as a cohesive subpackage `app/modules/matching/ppo/` fetching external pages only via the shared rate-limited `sources` HTTP client and persisting PPO fields via `jobs` service interfaces.
+- **Consequences:** Eliminates unnormalized raw job storage between Phase 2 and Phase 3 and avoids duplicate HTTP clients.
+
+## ADR-004: `uv` + Python 3.11.3 + `psycopg[binary]` v3 Tooling Standard
+- **Date:** 2026-11-27
+- **Status:** Accepted
+- **Context:** Windows `WindowsApps\python.exe` shadows bare `python` on `PATH`. Both async FastAPI and sync Alembic need a reliable PostgreSQL driver without MSVC build failures.
+- **Decision:** Pin `.python-version` to `3.11.3`, invoke all Python commands via `uv run` / `scripts/dev.ps1`, standardize on `psycopg[binary]` (v3) with unified `DATABASE_URL` SSL parameter normalization, and keep heavy ML dependencies (`sentence-transformers`/`torch`) in optional `[project.optional-dependencies] ai`.
+- **Consequences:** Reproducible zero-friction Windows/Linux/CI runs and fast `< 3 min` CI builds.
