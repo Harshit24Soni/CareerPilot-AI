@@ -1,29 +1,29 @@
 # CAREERPILOT AI — IMPLEMENTATION STATUS
 
-**Last Updated:** 2026-11-27  
-**Current Phase:** Phase 0 (Blocked on Docker Desktop / PostgreSQL 18 Daemon Startup for `P0-03`/`P0-05` Live DB Tests)
+**Last Updated:** 2026-11-30  
+**Current Phase:** Phase 0 Complete (`P0-01`–`P0-07` Passed & Integrated on `main`)
 
 ## Completed Features
-- `P0-01`: Git baseline preserved on `main`, `.gitignore`, `.python-version` (`3.11.3`), `README.md`, and governance templates (`DECISIONS.md`, `TESTING.md`, `DEFECT_LOG.md`, `TEST_REPORT.md`, `CURRENT_PHASE.md`, `IMPLEMENTATION_STATUS.md`, `DEPLOYMENT_STATUS.md`).
-- `P0-02`: Locked 42-table blueprint (`docs/DATABASE_SCHEMA.md`), `/api/v1` REST contracts (`docs/API_DESIGN.md`), and `ADR-005`/`ADR-006` (`docs/DECISIONS.md`). Passed Backend, Frontend, QA, and Security sign-offs.
-- `P0-04`: Backend FastAPI core (`backend/pyproject.toml`, `app/core/*`, 12 domain module packages, single-user auth, RFC 7807 `DEBUG=false` error masking, CORS/PNA, `/api/v1/health*`, `/api/v1/auth/*`, `/api/v1/settings`). Passed `ruff`, `mypy`, `33/33` Pytest tests (`88%` coverage), QA, and Security review.
-- `P0-06`: Frontend React 18 Calm Tech shell (`frontend/` with pinned React `^18.3.1`, all 11 nav routes + `/profile` + `/calendar` + `*` 404, `ErrorBoundary`, `DOMPurify` + `https?://` URL sanitizer, `vercel.json`, Vite `/api` proxy). Passed `tsc --noEmit`, `eslint`, `30/30` Vitest tests, `vite build`, QA, and Security review.
+- `P0-01`: Git repository baseline (`origin/main` preserved), `.gitignore`, `.python-version` (`3.11.3`), `README.md`, and governance templates (`DECISIONS.md`, `TESTING.md`, `DEFECT_LOG.md`, `TEST_REPORT.md`, `CURRENT_PHASE.md`, `IMPLEMENTATION_STATUS.md`, `DEPLOYMENT_STATUS.md`).
+- `P0-02`: 42-table database blueprint (`docs/DATABASE_SCHEMA.md`), `/api/v1` REST contracts (`docs/API_DESIGN.md`), and `ADR-005`/`ADR-006`.
+- `P0-03`: Pinned Docker Compose `postgres:18-alpine` (`infra/docker-compose.yml`, `/var/lib/postgresql`, port `5433:5432`, `careerpilot` + `careerpilot_test`), `.env.example`, `scripts/dev.ps1`, and `docs/DEPLOYMENT.md`. Verified live `PostgreSQL 18.7`.
+- `P0-04`: FastAPI modular monolith core (`backend/app/core/*` + 12 domain packages), single-user Bearer/cookie auth, production secret validation (`DEF-001` fixed), RFC 7807 `DEBUG=false` masking, CORS/PNA, `/api/v1/health*`, `/api/v1/auth/*`, `/api/v1/settings`.
+- `P0-05`: Phase 0 5 core SQLAlchemy 2.0 models (`system_settings`, `audit_logs`, `automation_runs`, `automation_errors`, `notifications`), `alembic/env.py`, and `0001_initial_core_schema.py`. Verified `upgrade head` -> `downgrade base` -> `upgrade head` -> `alembic check` (`No new upgrade operations detected.`) and live DB constraints against PostgreSQL 18.7.
+- `P0-06`: React `^18.3.1` Calm Tech frontend shell (11 nav routes + `/profile` + `/calendar` + `*` 404), `ErrorBoundary`, `DOMPurify` + `https?://` sanitizer, `vercel.json`, Vite `/api` proxy (`30/30` Vitest tests, `tsc`, `eslint`, `vite build`).
+- `P0-07`: `.github/workflows/ci.yml` (`ubuntu-latest`, `postgres:18-alpine`), `docs/API_DOCUMENTATION.md` (exported from `app.openapi()`), `docs/SECURITY.md`, Windows `SelectorEventLoop` fix (`DEF-002` in `backend/app/__main__.py` + `scripts/dev.ps1`), live FastAPI + PG 18 `/health/ready` (`200 ready`) & `/auth/login` -> `/settings` (`401`/`200`) verification, and dependency/security audits (`0` Critical/High Python/prod-frontend vulnerabilities).
 
 ## Partially Completed Features
-- `P0-03`: Files (`infra/docker-compose.yml` pinned `postgres:18-alpine`, `infra/postgres/init.sql`, `.env.example`, `scripts/dev.ps1`, `docs/DEPLOYMENT.md`) passed `docker-compose config`, PowerShell parse check, and QA `STEP G`, and are merged on `main`. Live `docker compose up -d` + `SELECT version();` pending Docker Desktop daemon startup.
-- `P0-05`: 5 Phase 0 core SQLAlchemy 2.0 models (`system_settings`, `audit_logs`, `automation_runs`, `automation_errors`, `notifications`), `alembic.ini`, `alembic/env.py`, `0001_initial_core_schema.py`, and migration/constraint tests implemented in `.worktrees/P0-05` (`feat/P0-05-core-alembic`, commit `6fbcc03`). Passed `ruff`, `mypy`, QA schema audit, and `34/37` Pytest tests (`92%` coverage); 3 live PostgreSQL 18 migration/constraint tests require running PostgreSQL 18 (`careerpilot_test`).
+- None in Phase 0.
 
 ## Pending Features
-- `P0-07`: `.github/workflows/ci.yml`, live FastAPI + PG 18 `/api/v1/health/ready` probe, security dependency/static scan, OpenAPI export (`docs/API_DOCUMENTATION.md`), and final Phase 0 QA/Security sign-off (gated on `P0-05` integration).
-- Phases 1–6 (Pending Phase 0 completion & Product Owner authorization).
+- Phase 1: Candidate Profile & Resume Ingestion (awaiting Product Owner authorization; do not begin automatically).
+- Phases 2–6.
 
 ## Known Issues
-- **Blocker (`P0-03` / `P0-05`):** Docker Desktop Linux engine (`//./pipe/dockerDesktopLinuxEngine`) is not running on the host (`500 Internal Server Error` / pipe missing when invoked from non-interactive shell), and local Windows service `postgresql-x64-18` is `Stopped`.
+- All Phase 0 defects (`DEF-001`, `DEF-002`) are fixed and verified (`0` unresolved Critical/High defects). See [DEFECT_LOG.md](DEFECT_LOG.md) for two non-blocking frontend `npm audit` informational notes (`react-router` 6.x moderate SSR advisories; `tinypool`/`esbuild` dev-only advisories).
 
 ## Test Results
-- See [TEST_REPORT.md](TEST_REPORT.md) for verbatim recorded outputs across `P0-01`–`P0-06`.
+- See [TEST_REPORT.md](TEST_REPORT.md) (`37/37` Pytest passing at `90%` coverage; `30/30` Vitest passing; `ruff`, `mypy`, `tsc`, `eslint`, `vite build`, Alembic round-trip + drift check, and live FastAPI + PG 18.7 probe all passing).
 
 ## Next Implementation Step
-1. Start **Docker Desktop** on Windows (or confirm local `postgresql-x64-18` fallback credentials), bring up `infra/docker-compose.yml` (`postgres:18-alpine` on port `5433`), verify `SELECT version();` and `careerpilot_test`.
-2. Re-run `P0-05` Pytest suite (`37/37` including Alembic `upgrade`/`downgrade`/`upgrade`/`alembic check` and constraint tests), obtain `qa-engineer` final `QA APPROVED`, and merge `feat/P0-05-core-alembic` into `main`.
-3. Execute `P0-07` (CI + integrated live check + Security audit + OpenAPI export).
+- Synchronize `main` to GitHub `origin/main` via normal fast-forward push, verify GitHub Actions CI run, and present the consolidated Phase 0 completion report for Product Owner authorization of Phase 1.

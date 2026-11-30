@@ -9,24 +9,47 @@
 - **Branch:** `main`
 - **Command:** `git check-ignore -v .env .env.local .venv/ backend/__pycache__/ frontend/node_modules/ frontend/playwright-report/ uploads/resume.pdf backend/storage/doc.docx backup.sql secret.pem; git check-ignore -v .env.example infra/postgres/init.sql`
 - **Result:** Passed (exit code `0`)
-- **Output Summary:** All sensitive/env/venv/node_modules/upload/dump paths ignored; `.env.example` and `infra/postgres/init.sql` explicitly permitted.
+- **Summary:** All sensitive/env/venv/node_modules/upload/dump paths ignored; `.env.example` and `infra/postgres/init.sql` permitted.
 
-### 2. `P0-03` — Infra Config & Script Validation (`c05d5a0`, merged `d9f031d`)
-- **Commands:** `docker-compose -f infra/docker-compose.yml config` (exit `0`), `[System.Management.Automation.Language.Parser]::ParseFile` on `scripts/dev.ps1` (`PARSE_OK (0 errors)`)
-- **Blocked Check:** `docker-compose -f infra/docker-compose.yml up -d` failed (`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified` — Docker Desktop not running).
+### 2. `P0-03` — PostgreSQL 18 Docker Compose & Script Live Verification
+- **Branch:** `main`
+- **Commands & Verbatim Outputs:**
+  - `docker info --format '{{.ServerVersion}}'`: `29.8.2`
+  - `docker-compose -f infra/docker-compose.yml up -d --wait`: `Container careerpilot-postgres Healthy`
+  - `docker exec careerpilot-postgres pg_isready -U careerpilot -d careerpilot_test`: `/run/postgresql:5432 - accepting connections`
+  - `docker exec careerpilot-postgres psql -U careerpilot -l`: `careerpilot` and `careerpilot_test` databases (`UTF8`) created
+  - `docker exec careerpilot-postgres psql -U careerpilot -d careerpilot_test -c "SELECT version();"`:
+    `PostgreSQL 18.7 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit`
+  - `scripts/dev.ps1` PowerShell `Parser::ParseFile`: `DEV_PS1_PARSE_OK` (`0` syntax errors)
 
-### 3. `P0-04` — Backend Core QA & Security Verification (`be73e7f`, merged `34e2fbf`)
-- **`uv run --no-sync ruff check app tests`:** `All checks passed!`
-- **`uv run --no-sync mypy app`:** `Success: no issues found in 27 source files`
-- **`uv run --no-sync pytest --cov=app -v`:** `33 passed in 12.66s` (`0` skipped, `88%` total coverage across `688` statements).
+### 3. `P0-05` — Alembic Migration Round-Trip & Drift Check (`careerpilot_test`, PostgreSQL 18.7)
+- **Branch:** `feat/P0-05-core-alembic` (`6fbcc03`, merged into `main` `8a6f5e9`)
+- **Commands & Verbatim Outputs:**
+  - `alembic -x db_url=.../careerpilot_test upgrade head`: `Running upgrade  -> 0001_initial_core_schema, Initial Phase 0 core schema: settings, audit logs, automation runs/errors, notifications.`
+  - `alembic -x db_url=.../careerpilot_test downgrade base`: `Running downgrade 0001_initial_core_schema -> , Initial Phase 0 core schema: settings, audit logs, automation runs/errors, notifications.`
+  - `alembic -x db_url=.../careerpilot_test upgrade head`: `Running upgrade  -> 0001_initial_core_schema, Initial Phase 0 core schema: settings, audit logs, automation runs/errors, notifications.`
+  - `alembic -x db_url=.../careerpilot_test check`: `No new upgrade operations detected.`
+  - `docker exec careerpilot-postgres psql -U careerpilot -d careerpilot_test -c "\dt"`: `6 rows` (`alembic_version`, `audit_logs`, `automation_errors`, `automation_runs`, `notifications`, `system_settings`).
 
-### 4. `P0-06` — Frontend React 18 Shell QA Verification (`0d15afc`, merged into `main`)
+### 4. `P0-07` — Integrated Backend Suite & Live Server Verification (`main`)
+- **`uv run --no-sync ruff check app tests alembic`:** `All checks passed!`
+- **`uv run --no-sync ruff check --select S app tests alembic`:** `All checks passed!`
+- **`uv run --no-sync mypy app`:** `Success: no issues found in 31 source files`
+- **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):**
+  `TOTAL 812 79 90%` — **`37 passed in 8.53s`** (`0` failed, `0` skipped; includes `test_alembic_roundtrip_and_zero_metadata_drift`, `test_automation_runs_concurrency_guard_and_check_constraints`, `test_settings_errors_and_notifications_constraints`, `test_health_and_auth`, and all unit suites).
+- **Live FastAPI (`python -m app --host 127.0.0.1 --port 8019`) + Live PostgreSQL 18.7 Probe:**
+  - `GET /api/v1/health` -> `200 ok`
+  - `GET /api/v1/health/ready` -> `200 ready` (`checks.database.status == "ok"`)
+  - `GET /api/v1/settings` (unauthenticated) -> `401 Unauthorized`
+  - `POST /api/v1/auth/login` -> `GET /api/v1/settings` (Bearer token) -> `200` (`['scoring_weights', 'target_locations', 'target_categories', 'scheduler_config', 'ai_provider_config']`)
+
+### 5. `P0-07` — Integrated Frontend Suite (`main`)
 - **`npm run typecheck` (`tsc --noEmit`):** exit `0`
 - **`npm run lint` (`eslint .`):** exit `0`
 - **`npm test` (`vitest run`):** `Test Files 6 passed (6)`, `Tests 30 passed (30)` (`0` skipped)
-- **`npm run build` (`tsc --noEmit && vite build`):** `dist/index.html` (`0.48 kB`), CSS (`16.47 kB`), JS (`259.38 kB`), `✓ built in 42.72s`
+- **`npm run build` (`tsc --noEmit && vite build`):** `dist/index.html` (`0.49 kB`), CSS (`16.47 kB`), JS (`259.38 kB`), `✓ built in 13.18s`
 
-### 5. `P0-05` — Core Models & Alembic `0001` Pre-Live-DB Verification (`6fbcc03` on `feat/P0-05-core-alembic`)
-- **`uv run --no-sync ruff check app tests alembic`:** `All checks passed!`
-- **`uv run --no-sync mypy app`:** `Success: no issues found in 30 source files`
-- **`uv run --no-sync pytest --cov=app`:** `1 failed, 34 passed, 2 errors in 60.48s` (`92%` coverage). All 34 non-DB checks passed; the 3 live PostgreSQL 18 tests (`test_alembic_roundtrip_and_zero_metadata_drift`, `test_automation_runs_concurrency_guard_and_check_constraints`, `test_settings_errors_and_notifications_constraints`) failed/errored with `psycopg.errors.ConnectionTimeout` on `localhost:5433` because PostgreSQL 18 is not yet running.
+### 6. `P0-07` — CI YAML & Security Dependency Scans (`main`)
+- **`.github/workflows/ci.yml` (`yaml.safe_load`):** `YAML_VALID: True`, `JOBS: ['backend', 'frontend']`
+- **`uvx pip-audit`:** `No known vulnerabilities found`
+- **`npm audit --omit=dev --audit-level=high`:** `0` High/Critical (`2` moderate in `react-router` 6.x; dev-only `tinypool`/`esbuild` findings in `vitest`/`vite` noted in `SECURITY.md` & `DEFECT_LOG.md`).

@@ -1,8 +1,8 @@
 # CAREERPILOT AI — DEPLOYMENT STATUS
 
-**Last Updated:** 2026-11-27
+**Last Updated:** 2026-11-30
 
-- **Local Development Environment:** Phase 0 setup pending (`P0-03`: Docker Compose `postgres:18-alpine` default, local PostgreSQL 18 fallback).
-- **CI (GitHub Actions):** Pending (`P0-07`: `.github/workflows/ci.yml`).
-- **Supabase Free (Cloud DB):** Not provisioned yet.
-- **Vercel Hobby (Frontend SPA):** Not deployed yet.
+- **Local Development Environment:** Operational (`postgres:18-alpine` running on `localhost:5433` with `PostgreSQL 18.7`, `careerpilot` + `careerpilot_test`; FastAPI `python -m app` verified live at `200 ready`; Vite production build verified).
+- **CI (GitHub Actions):** `.github/workflows/ci.yml` committed & YAML-validated (`backend` + `frontend` on `ubuntu-latest` with `postgres:18-alpine`); awaiting fast-forward push to `origin/main` for live GitHub Actions execution.
+- **Supabase Free (Cloud DB):** Documented in `DEPLOYMENT.md`; not provisioned yet (Phase 6).
+- **Vercel Hobby (Frontend SPA):** `frontend/vercel.json` configured; not deployed yet (Phase 6).

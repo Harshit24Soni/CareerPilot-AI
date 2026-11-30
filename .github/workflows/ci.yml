@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Lint, Typecheck, Migrate, Pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: careerpilot
+          POSTGRES_PASSWORD: careerpilot_dev_password
+          POSTGRES_DB: careerpilot_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U careerpilot -d careerpilot_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.11.3
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.11.3"
+          working-directory: backend
+
+      - name: Install backend dependencies
+        run: uv sync --frozen
+
+      - name: Run Ruff lint
+        run: uv run --no-sync ruff check app tests alembic
+
+      - name: Run Mypy strict typecheck
+        run: uv run --no-sync mypy app
+
+      - name: Run Alembic upgrade head
+        run: >-
+          uv run --no-sync alembic
+          -x db_url=postgresql+psycopg://careerpilot:careerpilot_dev_password@localhost:5432/careerpilot_test
+          upgrade head
+
+      - name: Verify zero Alembic schema drift
+        run: >-
+          uv run --no-sync alembic
+          -x db_url=postgresql+psycopg://careerpilot:careerpilot_dev_password@localhost:5432/careerpilot_test
+          check
+
+      - name: Run Pytest suite with coverage
+        env:
+          APP_ENV: test
+          DATABASE_URL: postgresql+psycopg://careerpilot:careerpilot_dev_password@localhost:5432/careerpilot_test
+          TEST_DATABASE_URL: postgresql+psycopg://careerpilot:careerpilot_dev_password@localhost:5432/careerpilot_test
+          API_AUTH_TOKEN: ci-test-api-auth-token-not-for-production
+          SESSION_SECRET: ci-test-session-secret-not-for-production
+          ENABLE_EMBEDDED_SCHEDULER: "false"
+        run: uv run --no-sync pytest --cov=app -v
+
+  frontend:
+    name: Frontend (Typecheck, Lint, Test, Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Vitest suite
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build

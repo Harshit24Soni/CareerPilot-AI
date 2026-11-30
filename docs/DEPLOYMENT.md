@@ -48,11 +48,13 @@ Stop PostgreSQL 18:
 ### 1.3 Running Backend, Migrations, Frontend & Tests
 ```powershell
 .\scripts\dev.ps1 -Task migrate        # uv run alembic upgrade head
-.\scripts\dev.ps1 -Task backend        # uv run uvicorn app.main:app --reload (127.0.0.1:8000)
+.\scripts\dev.ps1 -Task backend        # uv run uvicorn app.main:app --reload --loop asyncio:SelectorEventLoop (127.0.0.1:8000)
 .\scripts\dev.ps1 -Task frontend       # npm run dev (localhost:5173)
 .\scripts\dev.ps1 -Task test-backend   # uv run pytest (targets TEST_DATABASE_URL *_test)
 .\scripts\dev.ps1 -Task test-frontend  # npm test
 ```
+
+> **Windows Uvicorn Note:** `psycopg` v3 async requires `SelectorEventLoop` on Windows. Always start FastAPI via `.\scripts\dev.ps1 -Task backend`, `uv run python -m app`, or `uvicorn app.main:app --loop asyncio:SelectorEventLoop`.
 
 ---
 

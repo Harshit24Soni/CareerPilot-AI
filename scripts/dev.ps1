@@ -151,7 +151,7 @@ switch ($Task) {
         Invoke-Compose -Arguments $argsList
     }
     'backend' {
-        $argsList = @('uvicorn', 'app.main:app', '--reload', '--host', '127.0.0.1', '--port', '8000')
+        $argsList = @('uvicorn', 'app.main:app', '--reload', '--host', '127.0.0.1', '--port', '8000', '--loop', 'asyncio:SelectorEventLoop')
         if ($ExtraArgs) { $argsList += $ExtraArgs }
         Invoke-UvInBackend -Arguments $argsList
     }

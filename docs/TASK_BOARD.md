@@ -1,6 +1,6 @@
 # CAREERPILOT AI — PERSISTENT TASK BOARD
 
-**Current Phase:** Phase 0 — Foundation, Repo, DB & Config (`P0-01`, `P0-02`, `P0-04`, `P0-06` Completed; `P0-03` Live PG18 Ping Pending; `P0-05` In Progress)  
+**Current Phase:** Phase 0 — Completed (`P0-01`–`P0-07` Verified & Integrated on `main`; Awaiting Phase 1 Authorization)  
 **Coordinator:** Lead Orchestrator (CTO)  
 **Active Specialists (Pre-Phase 0 / Phase 0):** `software-architect`, `devops-engineer`, `backend-engineer`, `frontend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` and `ai-engineer` inactive until Phases 2–3)*  
 **Status Legend:** `PLANNED` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTING` | `FAILED` | `COMPLETED`
@@ -11,7 +11,7 @@
 
 | Phase | Milestone Name | Scope Summary | Gate Status |
 | :--- | :--- | :--- | :--- |
-| **Phase 0** | Foundation, Repo, DB & Config | Git init + baseline commit (`main`), `uv`/Python 3.11.3 + Node 22/React 18 skeletons, Docker `postgres:18-alpine` (local PG 18 fallback), core Alembic `0001` migration (5 core tables), CI, health checks, core docs | `IN_PROGRESS` |
+| **Phase 0** | Foundation, Repo, DB & Config | Git init + baseline commit (`main`), `uv`/Python 3.11.3 + Node 22/React 18 skeletons, Docker `postgres:18-alpine` (local PG 18 fallback), core Alembic `0001` migration (5 core tables), CI, health checks, core docs | `COMPLETED` |
 | **Phase 1** | Candidate Profile & Resume Ingestion | Alembic `0002` (8 candidate + 6 resume tables), Candidate CRUD + verification workflow, PDF/DOCX parser, immutable master resume store, Profile UI | `PLANNED` |
 | **Phase 2** | Discovery Engine & Company Registry | Alembic `0003` (companies/sources/jobs tables), 100–150 company YAML registry, `BaseSourceAdapter`, Greenhouse/Lever/Ashby/career-page/alert adapters, normalization, dedup/expiration, APScheduler + GHA, `SOURCE_INTEGRATION_GUIDE.md` | `PLANNED` |
 | **Phase 3** | Eligibility, AI Matching & PPO Intel | Alembic `0004` (`job_matches`, `ai_analysis_runs`), deterministic eligibility rules, 7-weight scoring, Ollama/ST/Gemini/deterministic fallback, PPO classifier, `AI_MATCHING_DESIGN.md` | `PLANNED` |
@@ -60,7 +60,7 @@
 - **Expected Output:** Validated `postgres:18-alpine` Compose stack, `.env.example`, PowerShell dev script, and `DEPLOYMENT.md`.
 - **Acceptance Criteria:** `docker compose config` passes; Postgres 18 starts cleanly (or local PG 18 fallback verified if Docker daemon unavailable) and `SELECT version();` confirms `PostgreSQL 18.x`; `careerpilot_test` DB is isolated from dev DB; zero hardcoded secrets.
 - **Tests Required:** `docker compose config`, live DB connection + `SELECT version();` check for PG 18.x, and `qa-engineer` `STEP G` verification before merge to `main`.
-- **Status:** `TESTING` *(files verified & merged; live Docker PG 18 `SELECT version()` pending Docker Desktop start)*
+- **Status:** `COMPLETED`
 
 ### Task `P0-04`: Backend Modular Monolith Core & Security/Health Baseline
 - **Objective:** Bootstrap Python 3.11.3 (`uv`) FastAPI project with strict config, `psycopg[binary]` DB layer, RFC 7807 error handling, single-user auth guard, and clean 13-module layout.
@@ -82,11 +82,11 @@
 - **Expected Output:** Idempotent `0001_initial_core_schema.py` migration verified against PostgreSQL 18 `careerpilot_test`.
 - **Acceptance Criteria:** `alembic upgrade head`, `alembic downgrade base`, `alembic upgrade head`, and `alembic check` (zero metadata drift) succeed against `careerpilot_test`; `automation_runs` unique partial lock and FK/UTC defaults enforced at DB level; `conftest.py` blocks migrations against non-`*_test` DBs.
 - **Tests Required:** Pytest Alembic round-trip (`upgrade` → `downgrade` → `upgrade`), `alembic check`, DB constraint/rollback/transaction tests, and `qa-engineer` `STEP G` verification.
-- **Status:** `IN_PROGRESS`
+- **Status:** `COMPLETED`
 
 ### Task `P0-06`: Frontend Calm Tech Shell (Pinned React 18 + Vite + TS + Tailwind + Shadcn)
 - **Objective:** Bootstrap typed React 18 dashboard shell with all 11 spec routes + `/profile` + `/calendar`, header notification slot, Calm Tech UI primitives, and mocked health integration tests.
-- **Description:** Scaffold `frontend/` pinning `react@^18.3`, `react-dom@^18.3`, Vite, strict TypeScript, Tailwind CSS, Shadcn UI primitives (`Button`, `Badge`, `Card`, `Skeleton`, `Separator`, `Tooltip`), Lucide icons, TanStack Query, Zustand, React Router, `dompurify`, ESLint (`typescript-eslint`, `eslint-plugin-react-hooks`), Vitest, and `@testing-library/react`. Configure `vite.config.ts` (`/api` → `http://localhost:8000` proxy) and `frontend/vercel.json` (SPA fallback rewrites). Build Calm Tech layout (sidebar with 11 nav items from `MASTER_SPEC.md` §21, header with live `/api/v1/health/ready` status badge + Notification Bell slot + Profile link, `ErrorBoundary`, `*` 404 page, and clean `EmptyState` views for `/`, `/discover`, `/recommended`, `/ppo`, `/resumes`, `/applications`, `/tracker`, `/companies`, `/skill-gaps`, `/analytics`, `/settings`, `/profile`, `/calendar`). Include `lib/sanitize.ts` (DOMPurify + `https?://` link validator). *(Playwright browser binary tests deferred to Phase 4–5 to keep Phase 0 fast and reliable.)*
+- **Description:** Scaffold `frontend/` pinning `react@^18.3`, `react-dom@^18.3`, Vite, strict TypeScript, Tailwind CSS, Shadcn UI primitives (`Button`, `Badge`, `Card`, `Skeleton`, `Separator`, `Tooltip`), Lucide icons, TanStack Query, Zustand, React Router, `dompurify`, ESLint (`typescript-eslint`, `eslint-plugin-react-hooks`), Vitest, and `@testing-library/react`. Configure `vite.config.ts` (`/api` → `http://localhost:8000` proxy) and `frontend/vercel.json` (SPA fallback rewrites). Build Calm Tech layout (sidebar with 11 nav items from `MASTER_SPEC.md` §21, header with live `/api/v1/health/ready` status badge + Notification Bell slot + Profile link, `ErrorBoundary`, `*` 404 page, and clean `EmptyState` views for `/`, `/discover`, `/recommended`, `/ppo`, `/resume-studio`, `/applications`, `/tracker`, `/companies`, `/skill-gap`, `/analytics`, `/settings`, `/profile`, `/calendar`). Include `lib/sanitize.ts` (DOMPurify + `https?://` link validator). *(Playwright browser binary tests deferred to Phase 4–5 to keep Phase 0 fast and reliable.)*
 - **Dependencies:** `P0-02` (runs in parallel with `P0-04`/`P0-05` in isolated branch/worktree)
 - **Responsible Agent:** `frontend-engineer` (verified by `qa-engineer`)
 - **Files Allowed to Change:** `frontend/**/*`
@@ -104,7 +104,7 @@
 - **Expected Output:** Validated CI workflow + integrated Phase 0 passing test & security reports with zero critical/high defects.
 - **Acceptance Criteria:** All Pytest DB/migration/API/security tests and Vitest/Vite build pass after final integration; live `/api/v1/health/ready` verified against Postgres 18; coverage and command outputs recorded verbatim in `docs/TEST_REPORT.md`.
 - **Tests Required:** Full `uv run pytest --cov=app`, Alembic round-trip + `alembic check`, `npm run typecheck && npm run lint && npm test && npm run build`, live FastAPI + Postgres 18 `/api/v1/health/ready` probe, and security dependency/static scans.
-- **Status:** `PLANNED`
+- **Status:** `COMPLETED`
 
 ---
 
