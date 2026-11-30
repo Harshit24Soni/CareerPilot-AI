@@ -49,7 +49,11 @@
 - **`npm test` (`vitest run`):** `Test Files 6 passed (6)`, `Tests 30 passed (30)` (`0` skipped)
 - **`npm run build` (`tsc --noEmit && vite build`):** `dist/index.html` (`0.49 kB`), CSS (`16.47 kB`), JS (`259.38 kB`), `✓ built in 13.18s`
 
-### 6. `P0-07` — CI YAML & Security Dependency Scans (`main`)
+### 6. `P0-07` — CI YAML, Live GitHub Actions Run & Security Dependency Scans (`main`)
 - **`.github/workflows/ci.yml` (`yaml.safe_load`):** `YAML_VALID: True`, `JOBS: ['backend', 'frontend']`
+- **Backend Pytest with CI Env Vars (`61d4d53`):** `37 passed in 11.06s` (`0` failed, `0` skipped, `90%` coverage)
+- **Live GitHub Actions CI Run (`46382692532` on `61d4d53`):** `status=completed`, `conclusion=success` (`https://github.com/Harshit24Soni/CareerPilot-AI/actions/runs/46382692532`)
+  - `Frontend (Typecheck, Lint, Test, Build)`: `completed success`
+  - `Backend (Lint, Typecheck, Migrate, Pytest)`: `completed success`
 - **`uvx pip-audit`:** `No known vulnerabilities found`
 - **`npm audit --omit=dev --audit-level=high`:** `0` High/Critical (`2` moderate in `react-router` 6.x; dev-only `tinypool`/`esbuild` findings in `vitest`/`vite` noted in `SECURITY.md` & `DEFECT_LOG.md`).
