@@ -59,3 +59,18 @@
     - `Backend (Lint, Typecheck, Migrate, Pytest)`: `completed success`
 - **`uvx pip-audit`:** `No known vulnerabilities found`
 - **`npm audit --omit=dev --audit-level=high`:** `0` High/Critical (`2` moderate in `react-router` 6.x; dev-only `tinypool`/`esbuild` findings in `vitest`/`vite` noted in `SECURITY.md` & `DEFECT_LOG.md`).
+
+
+### 7. `P1-01` — Contract Reconciliation, Parsing Dependency Lock & Regression Verification (`main`)
+- **`uv lock` & `uv sync --frozen` (`backend/`):** Resolved `111` packages; installed `lxml==6.2.0`, `pypdf==5.9.0`, `python-docx==1.2.0`, `python-multipart==0.0.34` (`exit 0`).
+- **`uv run --no-sync ruff check app tests alembic`:** `All checks passed!`
+- **`uv run --no-sync ruff check --select S app tests alembic`:** `All checks passed!`
+- **`uv run --no-sync mypy app`:** `Success: no issues found in 31 source files`
+- **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):** `37 passed in 10.14s` (`TOTAL 812 79 90%`, `0` failed, `0` skipped).
+- **`uvx pip-audit --local`:** `No known vulnerabilities found` (`exit 0`).
+- **Frontend Regression (`frontend/`):**
+  - `npm run typecheck` (`tsc --noEmit`): `exit 0`
+  - `npm run lint` (`eslint .`): `exit 0`
+  - `npm test` (`vitest run`): `Test Files 6 passed (6)`, `Tests 30 passed (30)` (`0` skipped)
+  - `npm run build` (`vite build`): `dist/index.html` (`0.49 kB`), CSS (`16.47 kB`), JS (`259.38 kB`), `✓ built in 15.02s`
+- **Independent Reviews (`P1-01`):** `qa-engineer` -> `PASS` (zero contradictions across 43-table schema, API DTOs, ADR-007/008, and lockfile); `security-reviewer` -> `SECURITY APPROVED`.

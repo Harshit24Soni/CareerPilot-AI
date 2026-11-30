@@ -1,9 +1,9 @@
-# CAREERPILOT AI — DATABASE SCHEMA BLUEPRINT (42 TABLES)
+# CAREERPILOT AI — DATABASE SCHEMA BLUEPRINT (43 TABLES)
 
-**Status:** Locked Contract (P0-02)  
+**Status:** Locked Contract (Updated in P1-01 via ADR-007 / ADR-008)  
 **Target Engine:** PostgreSQL 18 (`postgres:18-alpine` default / PG 18 local fallback / Supabase Free PG)  
 **ORM & Driver:** SQLAlchemy 2.0 + `psycopg[binary]` (v3) + Alembic (`0001`–`0005`)  
-**Scope:** 1:1 blueprint of all **42 tables** defined in `docs/MASTER_SPEC.md` §20 (`8` Candidate + `5` Companies/Sources + `9` Jobs + `6` Resume + `8` Applications + `6` Automation).
+**Scope:** 1:1 blueprint of all **43 tables** (`9` Candidate + `5` Companies/Sources + `9` Jobs + `6` Resume + `8` Applications + `6` Automation), normalizing `candidate_achievements` from `MASTER_SPEC.md` §13 alongside the 42 base entities in §20.
 
 ---
 
@@ -29,7 +29,7 @@
 
 ---
 
-## 2. Master 42-Table Inventory & Migration Phasing
+## 2. Master 43-Table Inventory & Migration Phasing
 
 | # | Table Name | Domain | Migration | Mutability / Delete Rule |
 | :-: | :--- | :--- | :---: | :--- |
@@ -38,46 +38,47 @@
 | 3 | `automation_runs` | Automation (6) | `0001` (Phase 0) | Mutable status lifecycle + `RUNNING` lock |
 | 4 | `automation_errors` | Automation (6) | `0001` (Phase 0) | **Append-only** error record (no `updated_at`) |
 | 5 | `notifications` | Automation (6) | `0001` (Phase 0) | Mutable read/email status |
-| 6 | `candidate_profiles` | Candidate (8) | `0002` (Phase 1) | Mutable (contains `achievements` JSONB) |
-| 7 | `candidate_preferences` | Candidate (8) | `0002` (Phase 1) | Mutable (1:1 `UNIQUE (candidate_id)`) |
-| 8 | `candidate_availability` | Candidate (8) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
-| 9 | `candidate_skills` | Candidate (8) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
-| 10 | `candidate_projects` | Candidate (8) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
-| 11 | `candidate_education` | Candidate (8) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
-| 12 | `candidate_experience` | Candidate (8) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
-| 13 | `candidate_certifications` | Candidate (8) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
-| 14 | `resumes` | Resume (6) | `0002` (Phase 1) | Soft-delete (`deleted_at`, `archived_at`) |
-| 15 | `resume_sections` | Resume (6) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
-| 16 | `resume_skills` | Resume (6) | `0002` (Phase 1) | **Append-only** per parse (`ON DELETE CASCADE`) |
-| 17 | `resume_analyses` | Resume (6) | `0002` (Phase 1) | **Append-only** snapshot (`job_id` FK in `0003`) |
-| 18 | `resume_job_mappings` | Resume (6) | `0002` (Phase 1) | Mutable mapping (`job_id` FK in `0003`) |
-| 19 | `generated_documents` | Resume (6) | `0002` (Phase 1) | Soft-delete (`deleted_at`, `job_id` FK in `0003`) |
-| 20 | `companies` | Companies/Sources (5) | `0003` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `jobs` |
-| 21 | `job_sources` | Companies/Sources (5) | `0003` (Phase 2) | Mutable provider catalog + `RESTRICT` |
-| 22 | `company_sources` | Companies/Sources (5) | `0003` (Phase 2) | Mutable per-company source binding |
-| 23 | `source_runs` | Companies/Sources (5) | `0003` (Phase 2) | **Append-only** run telemetry (`ON DELETE CASCADE`) |
-| 24 | `source_health` | Companies/Sources (5) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (company_source_id)`) |
-| 25 | `jobs` | Jobs (9) | `0003` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `applications` |
-| 26 | `job_locations` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 27 | `job_skills` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 28 | `job_dates` | Jobs (9) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
-| 29 | `job_compensation` | Jobs (9) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
-| 30 | `job_benefits` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 31 | `job_links` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 32 | `job_history` | Jobs (9) | `0003` (Phase 2) | **Append-only** field/status log |
-| 33 | `job_matches` | Jobs (9) | `0004` (Phase 3) | Mutable 1:1 (`UNIQUE (candidate_id, job_id)`) |
-| 34 | `ai_analysis_runs` | Automation (6) | `0004` (Phase 3) | **Append-only** quota/telemetry log |
-| 35 | `applications` | Applications (8) | `0005` (Phase 4) | Protected (`UNIQUE (candidate_id, job_id)`, `CHECK` gate) |
-| 36 | `application_answers` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
-| 37 | `application_documents` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
-| 38 | `application_checklists` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
-| 39 | `application_events` | Applications (8) | `0005` (Phase 4) | **Append-only** immutable timeline |
-| 40 | `user_approvals` | Applications (8) | `0005` (Phase 4) | **Append-only** immutable approval record |
-| 41 | `recruiter_contacts` | Applications (8) | `0005` (Phase 4) | Soft-delete (`deleted_at`) + `CHECK` parent |
-| 42 | `follow_ups` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 6 | `candidate_profiles` | Candidate (9) | `0002` (Phase 1) | Mutable (`origin` + `is_verified`) |
+| 7 | `candidate_preferences` | Candidate (9) | `0002` (Phase 1) | Mutable (1:1 `UNIQUE (candidate_id)`, `origin` + `is_verified`) |
+| 8 | `candidate_availability` | Candidate (9) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`, `origin` + `is_verified`) |
+| 9 | `candidate_skills` | Candidate (9) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`, `origin` + `is_verified`) |
+| 10 | `candidate_projects` | Candidate (9) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`, `origin` + `is_verified`) |
+| 11 | `candidate_education` | Candidate (9) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`, `origin` + `is_verified`) |
+| 12 | `candidate_experience` | Candidate (9) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`, `origin` + `is_verified`) |
+| 13 | `candidate_certifications` | Candidate (9) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`, `origin` + `is_verified`) |
+| 14 | `candidate_achievements` | Candidate (9) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`, `origin` + `is_verified`) |
+| 15 | `resumes` | Resume (6) | `0002` (Phase 1) | Soft-delete (`deleted_at`, `file_purged_at`, `archived_at`) |
+| 16 | `resume_sections` | Resume (6) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
+| 17 | `resume_skills` | Resume (6) | `0002` (Phase 1) | **Append-only** per parse (`ON DELETE CASCADE`) |
+| 18 | `resume_analyses` | Resume (6) | `0002` (Phase 1) | **Append-only** snapshot (`job_id` FK in `0003`) |
+| 19 | `resume_job_mappings` | Resume (6) | `0002` (Phase 1) | Mutable mapping (`job_id` FK in `0003`) |
+| 20 | `generated_documents` | Resume (6) | `0002` (Phase 1) | Soft-delete (`deleted_at`, `job_id` FK in `0003`) |
+| 21 | `companies` | Companies/Sources (5) | `0003` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `jobs` |
+| 22 | `job_sources` | Companies/Sources (5) | `0003` (Phase 2) | Mutable provider catalog + `RESTRICT` |
+| 23 | `company_sources` | Companies/Sources (5) | `0003` (Phase 2) | Mutable per-company source binding |
+| 24 | `source_runs` | Companies/Sources (5) | `0003` (Phase 2) | **Append-only** run telemetry (`ON DELETE CASCADE`) |
+| 25 | `source_health` | Companies/Sources (5) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (company_source_id)`) |
+| 26 | `jobs` | Jobs (9) | `0003` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `applications` |
+| 27 | `job_locations` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 28 | `job_skills` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 29 | `job_dates` | Jobs (9) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
+| 30 | `job_compensation` | Jobs (9) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
+| 31 | `job_benefits` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 32 | `job_links` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 33 | `job_history` | Jobs (9) | `0003` (Phase 2) | **Append-only** field/status log |
+| 34 | `job_matches` | Jobs (9) | `0004` (Phase 3) | Mutable 1:1 (`UNIQUE (candidate_id, job_id)`) |
+| 35 | `ai_analysis_runs` | Automation (6) | `0004` (Phase 3) | **Append-only** quota/telemetry log |
+| 36 | `applications` | Applications (8) | `0005` (Phase 4) | Protected (`UNIQUE (candidate_id, job_id)`, `CHECK` gate) |
+| 37 | `application_answers` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 38 | `application_documents` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 39 | `application_checklists` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 40 | `application_events` | Applications (8) | `0005` (Phase 4) | **Append-only** immutable timeline |
+| 41 | `user_approvals` | Applications (8) | `0005` (Phase 4) | **Append-only** immutable approval record |
+| 42 | `recruiter_contacts` | Applications (8) | `0005` (Phase 4) | Soft-delete (`deleted_at`) + `CHECK` parent |
+| 43 | `follow_ups` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
 
-**Count Check:** `8` Candidate + `5` Companies/Sources + `9` Jobs + `6` Resume + `8` Applications + `6` Automation = **42 tables**.  
-*(Note: Candidate achievements per `MASTER_SPEC.md` §13 are stored in `candidate_profiles.achievements` JSONB per `ARCHITECTURE.md` §6.1 to preserve the exact 8 Candidate tables in `MASTER_SPEC.md` §20.)*
+**Count Check:** `9` Candidate + `5` Companies/Sources + `9` Jobs + `6` Resume + `8` Applications + `6` Automation = **43 tables**.  
+*(Note: Per `ADR-007` (`P1-01`), candidate achievements from `MASTER_SPEC.md` §13 are modeled in a dedicated normalized `candidate_achievements` table instead of `candidate_profiles.achievements` JSONB so verification, `origin` provenance, `source_resume_id` FK, and `audit_logs` semantics match every other candidate section.)*
 
 ---
 
@@ -92,6 +93,7 @@ erDiagram
     candidate_profiles ||--o{ candidate_education : "has"
     candidate_profiles ||--o{ candidate_experience : "has"
     candidate_profiles ||--o{ candidate_certifications : "has"
+    candidate_profiles ||--o{ candidate_achievements : "has"
     candidate_profiles ||--o{ resumes : "owns"
     resumes ||--o{ resume_sections : "contains"
     resumes ||--o{ resume_skills : "extracts"
@@ -249,12 +251,14 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 
 ---
 
-## 5. Phase 1 Exact Locked Schema — Migration `0002_candidate_and_resume_schema` (14 Tables)
+## 5. Phase 1 Exact Locked Schema — Migration `0002_candidate_and_resume_schema` (15 Tables)
 
 > **Migration Dependency Note for `backend-engineer`:**  
 > Within `0002`, create `candidate_profiles` first, then `resumes`, then the remaining `candidate_*` tables (so `source_resume_id` FK -> `resumes(id)` resolves cleanly). Because `jobs` is created in Phase 2 (`0003`), `resume_analyses.job_id`, `resume_job_mappings.job_id`, and `generated_documents.job_id` are created as `UUID` columns with indexes in `0002`, and their `FOREIGN KEY` constraints referencing `jobs(id)` are added in `0003`.
+>
+> **Provenance & Verification Standard (`ADR-008`):** Every table in §5.1 carries `origin TEXT NOT NULL DEFAULT 'USER_ENTERED'` (`CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`), `is_verified BOOLEAN NOT NULL DEFAULT FALSE`, and `verified_at TIMESTAMPTZ NULL` (`CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`). Seeded Medicaps defaults start `origin = 'SYSTEM_SEEDED', is_verified = FALSE`. Resume imports set `origin = 'RESUME_EXTRACTED'` (or `'AI_SUGGESTED'`) with `is_verified = FALSE` and never overwrite `is_verified = TRUE` rows.
 
-### 5.1 Candidate Domain (8 Tables)
+### 5.1 Candidate Domain (9 Tables)
 
 #### 5.1.1 `candidate_profiles`
 | Column | PostgreSQL Type | Nullable | Default | Constraints / Notes |
@@ -271,12 +275,17 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `github_url` | `TEXT` | `YES` | `NULL` | `https?://` validated at API |
 | `portfolio_url` | `TEXT` | `YES` | `NULL` | `https?://` validated at API |
 | `linkedin_url` | `TEXT` | `YES` | `NULL` | `https?://` validated at API |
-| `achievements` | `JSONB` | `NO` | `'[]'::jsonb` | Array of `{id, title, issuer, achieved_date, description, url, is_verified, verified_at, source_resume_id}` |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
+| `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate (seeded/extracted defaults stay `FALSE`) |
+| `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified (`ck_candidate_profiles_verified_at`) |
 | `is_active` | `BOOLEAN` | `NO` | `TRUE` | Active profile marker |
 | `created_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC creation time |
 | `updated_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC update time |
 
-- **Partial Unique Index (Single-User Guard):** `uq_candidate_profiles_single_active ON candidate_profiles (is_active) WHERE is_active = TRUE`
+- **Constraints & Partial Unique Index (Single-User Guard):**
+  - `uq_candidate_profiles_single_active ON candidate_profiles (is_active) WHERE is_active = TRUE`
+  - `ck_candidate_profiles_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
+  - `ck_candidate_profiles_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
 
 #### 5.1.2 `candidate_preferences` *(1:1 with `candidate_profiles`)*
 | Column | PostgreSQL Type | Nullable | Default | Constraints / Notes |
@@ -295,10 +304,16 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `willing_to_continue_beyond_april` | `BOOLEAN` | `NO` | `TRUE` | Continuation subject to exams |
 | `willing_to_relocate` | `BOOLEAN` | `NO` | `TRUE` | Relocation flag |
 | `notes` | `TEXT` | `YES` | `NULL` | Additional preferences |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
+| `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
+| `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified (`ck_candidate_preferences_verified_at`) |
 | `created_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC creation time |
 | `updated_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC update time |
 
-- **Check:** `ck_candidate_preferences_window`: `CHECK (preferred_start_to IS NULL OR preferred_start_from IS NULL OR preferred_start_to >= preferred_start_from)`
+- **Constraints:**
+  - `ck_candidate_preferences_window`: `CHECK (preferred_start_to IS NULL OR preferred_start_from IS NULL OR preferred_start_to >= preferred_start_from)`
+  - `ck_candidate_preferences_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
+  - `ck_candidate_preferences_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
 
 #### 5.1.3 `candidate_availability`
 | Column | PostgreSQL Type | Nullable | Default | Constraints / Notes |
@@ -312,11 +327,16 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `is_available` | `BOOLEAN` | `NO` | `TRUE` | `FALSE` for exam blackouts |
 | `exam_name` | `TEXT` | `YES` | `NULL` | Optional exam identifier |
 | `notes` | `TEXT` | `YES` | `NULL` | Constraints or flexibility notes |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
+| `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
+| `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified (`ck_candidate_availability_verified_at`) |
 | `created_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC creation time |
 | `updated_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC update time |
 
 - **Constraints & Indexes:**
   - `ck_candidate_availability_dates`: `CHECK (end_date IS NULL OR end_date >= start_date)`
+  - `ck_candidate_availability_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
+  - `ck_candidate_availability_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
   - `ix_candidate_availability_candidate_dates ON candidate_availability (candidate_id, start_date, end_date)`
 
 #### 5.1.4 `candidate_skills`
@@ -330,6 +350,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `proficiency` | `TEXT` | `NO` | `'INTERMEDIATE'` | `CHECK (proficiency IN ('BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'))` |
 | `years_experience` | `NUMERIC(4, 1)` | `YES` | `NULL` | `CHECK (years_experience IS NULL OR years_experience >= 0)` |
 | `is_primary` | `BOOLEAN` | `NO` | `FALSE` | Highlighted core skill |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
 | `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
 | `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified |
 | `source_resume_id` | `UUID` | `YES` | `NULL` | `REFERENCES resumes(id) ON DELETE SET NULL` |
@@ -338,6 +359,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 
 - **Constraints & Indexes:**
   - `uq_candidate_skills_candidate_norm UNIQUE (candidate_id, normalized_name)`
+  - `ck_candidate_skills_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
   - `ck_candidate_skills_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
   - `ix_candidate_skills_verified ON candidate_skills (candidate_id, is_verified)`
 
@@ -356,6 +378,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `start_date` | `DATE` | `YES` | `NULL` | Start date |
 | `end_date` | `DATE` | `YES` | `NULL` | End date |
 | `is_current` | `BOOLEAN` | `NO` | `FALSE` | Ongoing project flag |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
 | `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
 | `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified |
 | `source_resume_id` | `UUID` | `YES` | `NULL` | `REFERENCES resumes(id) ON DELETE SET NULL` |
@@ -364,6 +387,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 
 - **Constraints & Indexes:**
   - `ck_candidate_projects_dates`: `CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)`
+  - `ck_candidate_projects_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
   - `ck_candidate_projects_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
   - `ix_candidate_projects_candidate ON candidate_projects (candidate_id, is_verified)`
 
@@ -382,6 +406,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `cgpa` | `NUMERIC(4, 2)` | `YES` | `NULL` | `CHECK (cgpa IS NULL OR (cgpa >= 0 AND cgpa <= 10))` |
 | `percentage` | `NUMERIC(5, 2)` | `YES` | `NULL` | `CHECK (percentage IS NULL OR (percentage >= 0 AND percentage <= 100))` |
 | `active_backlogs` | `INTEGER` | `NO` | `0` | `CHECK (active_backlogs >= 0)` |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
 | `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
 | `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified |
 | `source_resume_id` | `UUID` | `YES` | `NULL` | `REFERENCES resumes(id) ON DELETE SET NULL` |
@@ -390,6 +415,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 
 - **Constraints & Indexes:**
   - `ck_candidate_education_dates`: `CHECK (graduation_date IS NULL OR start_date IS NULL OR graduation_date >= start_date)`
+  - `ck_candidate_education_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
   - `ck_candidate_education_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
   - `ix_candidate_education_candidate ON candidate_education (candidate_id, is_verified)`
 
@@ -408,6 +434,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `is_current` | `BOOLEAN` | `NO` | `FALSE` | Current role flag |
 | `description` | `TEXT` | `YES` | `NULL` | Role description |
 | `highlights` | `JSONB` | `NO` | `'[]'::jsonb` | Verified achievement bullets |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
 | `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
 | `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified |
 | `source_resume_id` | `UUID` | `YES` | `NULL` | `REFERENCES resumes(id) ON DELETE SET NULL` |
@@ -416,6 +443,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 
 - **Constraints & Indexes:**
   - `ck_candidate_experience_dates`: `CHECK (end_date IS NULL OR end_date >= start_date)`
+  - `ck_candidate_experience_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
   - `ck_candidate_experience_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
   - `ix_candidate_experience_candidate ON candidate_experience (candidate_id, is_verified)`
 
@@ -430,6 +458,7 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `credential_url` | `TEXT` | `YES` | `NULL` | Verification URL |
 | `issued_date` | `DATE` | `YES` | `NULL` | Issue date |
 | `expires_date` | `DATE` | `YES` | `NULL` | Expiration date |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
 | `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
 | `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified |
 | `source_resume_id` | `UUID` | `YES` | `NULL` | `REFERENCES resumes(id) ON DELETE SET NULL` |
@@ -438,42 +467,70 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 
 - **Constraints & Indexes:**
   - `ck_candidate_certifications_dates`: `CHECK (expires_date IS NULL OR issued_date IS NULL OR expires_date >= issued_date)`
+  - `ck_candidate_certifications_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
   - `ck_candidate_certifications_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
   - `ix_candidate_certifications_candidate ON candidate_certifications (candidate_id, is_verified)`
+
+#### 5.1.9 `candidate_achievements` *(Normalized per ADR-007)*
+| Column | PostgreSQL Type | Nullable | Default | Constraints / Notes |
+| :--- | :--- | :---: | :--- | :--- |
+| `id` | `UUID` | `NO` | `gen_random_uuid()` | `PRIMARY KEY` |
+| `candidate_id` | `UUID` | `NO` | — | `REFERENCES candidate_profiles(id) ON DELETE CASCADE` |
+| `title` | `TEXT` | `NO` | — | Achievement / award / competition title |
+| `category` | `TEXT` | `NO` | `'AWARD'` | `CHECK (category IN ('AWARD', 'HACKATHON', 'COMPETITION', 'SCHOLARSHIP', 'PUBLICATION', 'OPEN_SOURCE', 'LEADERSHIP', 'OTHER'))` |
+| `issuer` | `TEXT` | `YES` | `NULL` | Organizing body / institution |
+| `achieved_date` | `DATE` | `YES` | `NULL` | Date awarded / achieved |
+| `description` | `TEXT` | `YES` | `NULL` | Factual context (rank, cohort size, outcome) |
+| `url` | `TEXT` | `YES` | `NULL` | `https?://` evidence URL validated at API |
+| `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
+| `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
+| `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified |
+| `source_resume_id` | `UUID` | `YES` | `NULL` | `REFERENCES resumes(id) ON DELETE SET NULL` |
+| `created_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC creation time |
+| `updated_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC update time |
+
+- **Constraints & Indexes:**
+  - `ck_candidate_achievements_category`: `CHECK (category IN ('AWARD', 'HACKATHON', 'COMPETITION', 'SCHOLARSHIP', 'PUBLICATION', 'OPEN_SOURCE', 'LEADERSHIP', 'OTHER'))`
+  - `ck_candidate_achievements_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
+  - `ck_candidate_achievements_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
+  - `ix_candidate_achievements_candidate ON candidate_achievements (candidate_id, is_verified)`
 
 ---
 
 ### 5.2 Resume Domain (6 Tables)
 
 #### 5.2.1 `resumes`
-Stores uploaded candidate resumes and enforces permanent preservation of the active master resume unless explicitly replaced.
+Stores uploaded candidate resumes, preserves the active master resume permanently unless explicitly replaced via `/set-master`, and tracks safe physical-file retention when a non-master resume is deleted.
 
 | Column | PostgreSQL Type | Nullable | Default | Constraints / Notes |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `UUID` | `NO` | `gen_random_uuid()` | `PRIMARY KEY` |
 | `candidate_id` | `UUID` | `NO` | — | `REFERENCES candidate_profiles(id) ON DELETE CASCADE` |
 | `version_label` | `TEXT` | `NO` | — | e.g., `'Master Resume v1'` |
-| `original_filename` | `TEXT` | `NO` | — | Sanitized upload filename |
-| `file_path` | `TEXT` | `NO` | — | Private local/storage object key |
+| `original_filename` | `TEXT` | `NO` | — | Sanitized display-only filename (never used as path) |
+| `file_path` | `TEXT` | `NO` | — | Server-generated relative object key `resumes/<candidate_id>/<uuid4>.<ext>` |
 | `file_hash` | `TEXT` | `NO` | — | SHA-256 hex digest |
-| `file_size_bytes` | `INTEGER` | `NO` | — | `CHECK (file_size_bytes > 0)` |
+| `file_size_bytes` | `INTEGER` | `NO` | — | `CHECK (file_size_bytes > 0 AND file_size_bytes <= 10485760)` (`10 MiB` cap) |
 | `mime_type` | `TEXT` | `NO` | — | `CHECK (mime_type IN ('application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))` |
-| `is_master` | `BOOLEAN` | `NO` | `FALSE` | Master resume marker |
+| `is_master` | `BOOLEAN` | `NO` | `FALSE` | Master resume marker (always `FALSE` on upload; requires explicit `/set-master`) |
 | `parse_status` | `TEXT` | `NO` | `'PENDING'` | `CHECK (parse_status IN ('PENDING', 'PARSING', 'PARSED', 'FAILED'))` |
-| `parsed_text` | `TEXT` | `YES` | `NULL` | Extracted plain text |
-| `parsed_payload` | `JSONB` | `YES` | `NULL` | Structured extraction output |
-| `parse_error` | `TEXT` | `YES` | `NULL` | Sanitized extraction failure message |
+| `parsed_text` | `TEXT` | `YES` | `NULL` | Extracted plain text (cleared on physical purge; never logged) |
+| `parsed_payload` | `JSONB` | `YES` | `NULL` | Structured extraction output + provenance tags (cleared on physical purge; never logged) |
+| `parse_error` | `TEXT` | `YES` | `NULL` | Sanitized extraction failure message (zero tracebacks or document content) |
 | `parsed_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC parse completion time |
-| `archived_at` | `TIMESTAMPTZ` | `YES` | `NULL` | Set when replaced as master |
-| `deleted_at` | `TIMESTAMPTZ` | `YES` | `NULL` | Soft delete (blocked in service when `is_master = TRUE`) |
+| `archived_at` | `TIMESTAMPTZ` | `YES` | `NULL` | Set when replaced as master (original file kept intact) |
+| `deleted_at` | `TIMESTAMPTZ` | `YES` | `NULL` | Soft delete (blocked with `409` when `is_master = TRUE`; metadata row retained for `source_resume_id` provenance) |
+| `file_purged_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when unreferenced non-master physical file was purged from `STORAGE_ROOT` |
 | `created_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC upload time |
 | `updated_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC update time |
 
-- **Partial Unique Index (Master Resume Invariant):**  
-  `uq_resumes_single_active_master ON resumes (candidate_id) WHERE is_master = TRUE AND archived_at IS NULL AND deleted_at IS NULL`
-- **Indexes:**
+- **Constraints & Indexes:**
+  - `ck_resumes_file_size`: `CHECK (file_size_bytes > 0 AND file_size_bytes <= 10485760)`
+  - `uq_resumes_single_active_master ON resumes (candidate_id) WHERE is_master = TRUE AND archived_at IS NULL AND deleted_at IS NULL`
   - `ix_resumes_candidate_created ON resumes (candidate_id, created_at DESC)`
   - `ix_resumes_candidate_hash ON resumes (candidate_id, file_hash) WHERE deleted_at IS NULL`
+- **DOCX ZIP-Bomb & File Safety Invariants (`ADR-008`):** Before `python-docx` opens an uploaded DOCX, storage validation enforces `<= 250` ZIP entries, `<= 25 MiB` total uncompressed bytes verified via bounded chunk reads, `<= 10 MiB` max single entry, `<= 100:1` compression ratio (for entries `> 1 MiB`), and presence of `[Content_Types].xml` + `word/document.xml`, while rejecting encrypted OLE2 containers (`\xD0\xCF\x11\xE0`) and encrypted PDFs (`PdfReader.is_encrypted`).
+- **Retention & Purge Rule:** Deleting a non-master resume (`DELETE /resumes/{id}`) sets `deleted_at = now()`, unlinks the physical file under `STORAGE_ROOT` + sets `file_purged_at = now()` (and nulls `parsed_text`/`parsed_payload`) only when unreferenced by active `generated_documents`/`application_documents`, and retains the `resumes` metadata row so `candidate_*.source_resume_id` (`ON DELETE SET NULL`) and `audit_logs` remain intact.
 
 #### 5.2.2 `resume_sections`
 | Column | PostgreSQL Type | Nullable | Default | Constraints / Notes |

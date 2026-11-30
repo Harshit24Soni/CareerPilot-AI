@@ -200,21 +200,22 @@ CareerPilot-AI/
 
 ## 6. Database Entity Relationship Design (PostgreSQL 18 + SQLAlchemy 2.0)
 
-All **42 tables** from `MASTER_SPEC.md` §20 (implemented incrementally per phase via Alembic migrations `0001`–`0005` while locked as a blueprint in `docs/DATABASE_SCHEMA.md`) use:
+All **43 tables** (`42` base entities from `MASTER_SPEC.md` §20 + normalized `candidate_achievements` per `ADR-007`, implemented incrementally per phase via Alembic migrations `0001`–`0005` while locked as a blueprint in `docs/DATABASE_SCHEMA.md`) use:
 - `UUID` primary keys (`gen_random_uuid()` / Python `uuid4`).
 - `TIMESTAMPTZ` UTC timestamps (`created_at`, plus `updated_at` on mutable tables only; append-only event/audit tables omit `updated_at`).
 - Explicit foreign keys (`ON DELETE CASCADE` for child attributes, `ON DELETE RESTRICT` for `companies -> jobs`, `jobs -> applications`, `user_approvals -> applications`, and audit/application history), unique constraints for deduplication, and `deleted_at` soft-delete on mutable catalog entities (`companies`, `jobs`, `resumes`, `recruiter_contacts`).
 
-### 6.1 Domain Entity Groups (Mapping 1:1 to `MASTER_SPEC.md` §20 — 42 Tables)
+### 6.1 Domain Entity Groups (43 Locked Tables — Mapping to `MASTER_SPEC.md` §13 & §20)
 
-1. **Candidate Domain (8 tables)**
-   - `candidate_profiles` (`github_url`, `portfolio_url`, `linkedin_url`, `achievements` JSONB for §13 L429) (1) ──1 `candidate_preferences` (`UNIQUE (candidate_id)`)
-   - `candidate_profiles` (1) ──< `candidate_availability` (exams, Jan–Apr 2027 start/continuation window)
-   - `candidate_profiles` (1) ──< `candidate_skills` (`skill_name`, `normalized_name`, `proficiency`, `is_verified`, `verified_at`, `source_resume_id`)
-   - `candidate_profiles` (1) ──< `candidate_projects` (`title`, `tech_stack`, `description`, `url`, `is_verified`, `verified_at`, `source_resume_id`)
-   - `candidate_profiles` (1) ──< `candidate_education` (`degree`, `university`, `batch`, `graduation_date`, `cgpa`, `is_verified`, `verified_at`, `source_resume_id`)
-   - `candidate_profiles` (1) ──< `candidate_experience` (`is_verified`, `verified_at`, `source_resume_id`)
-   - `candidate_profiles` (1) ──< `candidate_certifications` (`is_verified`, `verified_at`, `source_resume_id`)
+1. **Candidate Domain (9 tables)** — all carry `origin` (`SYSTEM_SEEDED`|`USER_ENTERED`|`RESUME_EXTRACTED`|`AI_SUGGESTED`), `is_verified`, and `verified_at`:
+   - `candidate_profiles` (`github_url`, `portfolio_url`, `linkedin_url`, `origin`, `is_verified`) (1) ──1 `candidate_preferences` (`UNIQUE (candidate_id)`, `origin`, `is_verified`)
+   - `candidate_profiles` (1) ──< `candidate_availability` (exams, Jan–Apr 2027 start/continuation window, `origin`, `is_verified`)
+   - `candidate_profiles` (1) ──< `candidate_skills` (`skill_name`, `normalized_name`, `proficiency`, `origin`, `is_verified`, `verified_at`, `source_resume_id`)
+   - `candidate_profiles` (1) ──< `candidate_projects` (`title`, `tech_stack`, `description`, `repo_url`, `live_url`, `origin`, `is_verified`, `verified_at`, `source_resume_id`)
+   - `candidate_profiles` (1) ──< `candidate_education` (`degree`, `institution`, `batch_label`, `graduation_date`, `cgpa`, `origin`, `is_verified`, `verified_at`, `source_resume_id`)
+   - `candidate_profiles` (1) ──< `candidate_experience` (`origin`, `is_verified`, `verified_at`, `source_resume_id`)
+   - `candidate_profiles` (1) ──< `candidate_certifications` (`origin`, `is_verified`, `verified_at`, `source_resume_id`)
+   - `candidate_profiles` (1) ──< `candidate_achievements` (`title`, `category`, `issuer`, `achieved_date`, `url`, `origin`, `is_verified`, `verified_at`, `source_resume_id`; normalized per `ADR-007`)
 
 2. **Companies & Sources Domain (5 tables)**
    - `job_sources`: global source/provider catalog (`provider_key` [`greenhouse`/`lever`/`ashby`/`workday`/`career_page`/`alert_ingest`/`manual_url`], global rate-limit/adapter defaults).
@@ -288,7 +289,7 @@ All routes use versioned `/api/v1` prefix, Pydantic v2 schemas, a single canonic
 ## 8. Phased Implementation Plan (Phase 0 – Phase 6)
 
 - **Phase 0 — Foundation, Repository, DB & Config:** Git init + baseline commit (`main`), tooling (`uv`/Python 3.11.3 + Node 22 + React 18), FastAPI core skeleton, React Calm Tech shell (`/profile`, `/calendar`, 11 nav views, Notification slot), Docker Compose pinned `postgres:18-alpine` (local PG 18 fallback), Alembic core baseline (`0001_initial_core_schema.py`), CI workflow, config/env validation, health checks, core docs.
-- **Phase 1 — Candidate Profile & Resume Ingestion:** Alembic `0002` (8 candidate + 6 resume tables), Candidate CRUD + verification workflow, PDF/DOCX upload & extraction, master resume immutability, Candidate Profile UI.
+- **Phase 1 — Candidate Profile & Resume Ingestion:** Alembic `0002` (9 candidate + 6 resume = 15 tables), Candidate CRUD + `origin` provenance & explicit verification workflow, hardened PDF/DOCX upload & extraction, explicit master resume designation, Candidate Profile UI.
 - **Phase 2 — Company Registry, Sources & Discovery Engine:** Alembic `0003` (companies/sources/jobs tables), 100–150 company YAML seed, `BaseSourceAdapter`, Greenhouse/Lever/Ashby/career-page/alert adapters, normalization, deduplication & expiration tracking, APScheduler + GitHub Actions mode.
 - **Phase 3 — Eligibility, AI Matching & PPO Intelligence:** Alembic `0004` (`job_matches`, `ai_analysis_runs`), deterministic eligibility gate, 7-dimension configurable scoring (exact + synonym + Sentence Transformers + Ollama/Gemini optional + deterministic fallback), PPO evidence classifier (`CONFIRMED`/`POSSIBLE`/`UNKNOWN` + citation).
 - **Phase 4 — Resume Studio & Application Preparation:** Alembic `0005` (applications/approvals/contacts/follow-ups), ATS keyword gap analyzer, factual DOCX/PDF generator, Application Strategy Engine, Playwright form preparer, **mandatory Human Approval state machine**, Playwright E2E harness.

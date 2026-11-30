@@ -10,6 +10,9 @@ dependencies = [
     "psycopg[binary]>=3.2.0,<4.0.0",
     "pydantic>=2.9.0,<3.0.0",
     "pydantic-settings>=2.5.0,<3.0.0",
+    "pypdf>=5.0.0,<6.0.0",
+    "python-docx>=1.1.0,<2.0.0",
+    "python-multipart>=0.0.9,<1.0.0",
     "sqlalchemy[asyncio]>=2.0.35,<2.1.0",
     "uvicorn[standard]>=0.30.0,<1.0.0",
 ]
@@ -31,8 +34,6 @@ ai = [
 ]
 docs = [
     "beautifulsoup4>=4.12.0,<5.0.0",
-    "pypdf>=5.0.0,<6.0.0",
-    "python-docx>=1.1.0,<2.0.0",
     "reportlab>=4.2.0,<5.0.0",
 ]
 

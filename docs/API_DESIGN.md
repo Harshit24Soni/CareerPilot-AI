@@ -1,6 +1,6 @@
 # CAREERPILOT AI — `/api/v1` REST API CONTRACT SPECIFICATION
 
-**Status:** Locked Contract (P0-02)  
+**Status:** Locked Contract (Updated in P1-01 via ADR-007 / ADR-008)  
 **Framework:** FastAPI + Pydantic v2 (`backend/app/main.py`, `backend/app/modules/*/schemas.py`)  
 **Base Prefix:** `/api/v1`  
 **Media Type:** `application/json` (errors: `application/problem+json`)
@@ -102,7 +102,8 @@ CareerPilot AI is a single-user platform supporting two interchangeable credenti
 - **Missing / Invalid / Expired Credentials:** Returns `401 Unauthorized` with RFC 7807 `ProblemDetail` (`type: ".../unauthorized"`) and `WWW-Authenticate: Bearer`.
 - **Protected Document Download Contract (`GET /api/v1/resumes/documents/{id}/download` & `GET /api/v1/resumes/{id}/download`):**
   - Strictly enforces `require_auth` (`401` if unauthenticated).
-  - Resolves storage path strictly inside configured `STORAGE_ROOT` (`Path.resolve()` containment check against traversal).
+  - Resolves server-generated storage path strictly inside configured `STORAGE_ROOT` (`Path.resolve()` containment check against traversal; uploaded filenames are never used for filesystem resolution).
+  - Returns `404 Not Found` if `deleted_at IS NOT NULL` or `file_purged_at IS NOT NULL`.
   - Returns `Content-Disposition: attachment; filename="<sanitized_filename>"`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`.
 
 ---
@@ -181,20 +182,28 @@ CareerPilot AI is a single-user platform supporting two interchangeable credenti
 ## 4. Complete Module Endpoint Contracts (`/api/v1`)
 
 ### 4.1 Candidate Module (`/api/v1/candidate`) *(All Protected)*
+
+> **Provenance & Verification Contract (`ADR-007` / `ADR-008`):**
+> - Every DTO in `/api/v1/candidate/*` returns `origin` (`SYSTEM_SEEDED` | `USER_ENTERED` | `RESUME_EXTRACTED` | `AI_SUGGESTED`), `is_verified: bool`, and `verified_at: datetime | null` (and `source_resume_id: uuid | null` on qualification sections).
+> - Initial seeded Medicaps values start `origin="SYSTEM_SEEDED", is_verified=false` and remain editable.
+> - Editing a previously verified record (`is_verified=true`) resets `is_verified=false, verified_at=null` unless explicitly re-verified; all mutations record before/after provenance snapshots in `audit_logs`.
+
 | Method & Path | Purpose | Request DTO / Query | Response DTO (`200`/`201`) |
 | :--- | :--- | :--- | :--- |
-| `GET /profile` | Get master profile + nested counts | — | `CandidateProfileResponse` (incl. `github_url`, `portfolio_url`, `linkedin_url`, `achievements[]`, `preferences`, `completeness_score`) |
+| `GET /profile` | Get master profile + section verification counts | — | `CandidateProfileResponse` (incl. `github_url`, `portfolio_url`, `linkedin_url`, `origin`, `is_verified`, `verified_at`, `preferences`, `section_counts` incl. `achievements`, `completeness_score`) |
 | `PUT /profile` | Create or update master profile | `CandidateProfileUpsertRequest` | `CandidateProfileResponse` |
+| `POST /profile/verify` | Explicitly verify candidate core profile fields | `{ "is_verified": true }` | `{ "id": "uuid", "origin": str, "is_verified": true, "verified_at": "datetime" }` |
 | `GET /preferences` / `PUT /preferences` | Read or update 1:1 preferences | `CandidatePreferencesUpsertRequest` | `CandidatePreferencesResponse` |
+| `POST /preferences/verify` | Explicitly verify candidate preferences | `{ "is_verified": true }` | `{ "id": "uuid", "origin": str, "is_verified": true, "verified_at": "datetime" }` |
 | `GET /availability`, `POST /availability`, `PATCH /availability/{id}`, `DELETE /availability/{id}` | Manage Jan–Apr 2027 & exam blackouts | `CandidateAvailabilityRequest` | `CandidateAvailabilityResponse` / `204` |
-| `GET /skills`, `POST /skills`, `PATCH /skills/{id}`, `DELETE /skills/{id}` | CRUD skills (extracted or manual) | `CandidateSkillRequest` | `CandidateSkillResponse` / `204` |
-| `GET /projects`, `POST /projects`, `PATCH /projects/{id}`, `DELETE /projects/{id}` | CRUD projects | `CandidateProjectRequest` | `CandidateProjectResponse` / `204` |
-| `GET /education`, `POST /education`, `PATCH /education/{id}`, `DELETE /education/{id}` | CRUD education (`degree`, `institution`, `batch_label`, `graduation_date`, `cgpa`, `active_backlogs`) | `CandidateEducationRequest` | `CandidateEducationResponse` / `204` |
-| `GET /experience`, `POST /experience`, `PATCH /experience/{id}`, `DELETE /experience/{id}` | CRUD experience | `CandidateExperienceRequest` | `CandidateExperienceResponse` / `204` |
-| `GET /certifications`, `POST /certifications`, `PATCH /certifications/{id}`, `DELETE /certifications/{id}` | CRUD certifications | `CandidateCertificationRequest` | `CandidateCertificationResponse` / `204` |
-| `GET /achievements`, `POST /achievements`, `PATCH /achievements/{achievement_id}`, `DELETE /achievements/{achievement_id}` | Manage `candidate_profiles.achievements` JSONB entries | `CandidateAchievementRequest` | `CandidateAchievementResponse` / `204` |
-| `POST /{section}/{item_id}/verify` | Explicitly verify extracted/edited item (`section` in `skills\|projects\|education\|experience\|certifications\|achievements`) | `{ "is_verified": true }` | `{ "id": "uuid", "is_verified": true, "verified_at": "datetime" }` |
-| `POST /profile/import-resume/{resume_id}` | Stage extracted resume items with `is_verified=false` (never auto-verifies) | `{ "sections": ["skills", "projects", "education", "experience", "certifications"], "overwrite_unverified": true }` | `{ "imported_counts": {...}, "requires_verification": true }` |
+| `GET /skills`, `POST /skills`, `PATCH /skills/{id}`, `DELETE /skills/{id}` | CRUD skills (`origin`, `source_resume_id`, `is_verified`) | `CandidateSkillRequest` | `CandidateSkillResponse` / `204` |
+| `GET /projects`, `POST /projects`, `PATCH /projects/{id}`, `DELETE /projects/{id}` | CRUD projects (`origin`, `source_resume_id`, `is_verified`) | `CandidateProjectRequest` | `CandidateProjectResponse` / `204` |
+| `GET /education`, `POST /education`, `PATCH /education/{id}`, `DELETE /education/{id}` | CRUD education (`degree`, `institution`, `batch_label`, `graduation_date`, `cgpa`, `active_backlogs`, `origin`, `is_verified`) | `CandidateEducationRequest` | `CandidateEducationResponse` / `204` |
+| `GET /experience`, `POST /experience`, `PATCH /experience/{id}`, `DELETE /experience/{id}` | CRUD experience (`origin`, `source_resume_id`, `is_verified`) | `CandidateExperienceRequest` | `CandidateExperienceResponse` / `204` |
+| `GET /certifications`, `POST /certifications`, `PATCH /certifications/{id}`, `DELETE /certifications/{id}` | CRUD certifications (`origin`, `source_resume_id`, `is_verified`) | `CandidateCertificationRequest` | `CandidateCertificationResponse` / `204` |
+| `GET /achievements`, `POST /achievements`, `PATCH /achievements/{achievement_id}`, `DELETE /achievements/{achievement_id}` | CRUD normalized `candidate_achievements` rows (`ADR-007`) | `CandidateAchievementRequest` | `CandidateAchievementResponse` / `204` |
+| `POST /{section}/{item_id}/verify` | Explicitly verify extracted/seeded/edited item (`section` in `availability\|skills\|projects\|education\|experience\|certifications\|achievements`) | `{ "is_verified": true }` | `{ "id": "uuid", "origin": str, "is_verified": true, "verified_at": "datetime" }` |
+| `POST /profile/import-resume/{resume_id}` | Stage extracted resume items (`origin="RESUME_EXTRACTED"\|"AI_SUGGESTED"`, `is_verified=false`, `verified_at=null`, **never overwrites `is_verified=true` records**) | `{ "sections": ["skills", "projects", "education", "experience", "certifications", "achievements"], "overwrite_unverified": true }` | `{ "imported_counts": {...}, "skipped_verified_counts": {...}, "requires_verification": true }` |
 
 ### 4.2 Companies Module (`/api/v1/companies`)
 | Method & Path | Purpose | Request / Query | Response |
@@ -304,18 +313,25 @@ CareerPilot AI is a single-user platform supporting two interchangeable credenti
 | `POST /jobs/{id}/ppo/analyze` | Trigger PPO evidence classification via `matching/ppo/` + shared `sources` HTTP client | `{ "check_company_pages": true }` | `JobPpoDetailResponse` |
 
 ### 4.8 Resume Studio Module (`/api/v1/resumes`) *(All Protected)*
+
+> **Security & Privacy Invariants (`ADR-008`):**
+> - Uploads enforce a `10 MiB` (`10,485,760` bytes) bounded streaming limit (`413`), magic-byte + MIME verification (`%PDF-` / `PK\x03\x04`), DOCX ZIP-bomb limits (`<= 250` entries, `<= 25 MiB` total decompressed bytes, `<= 10 MiB` per entry, `<= 100:1` ratio), and sanitized `422` rejection for encrypted/password-protected or malformed files.
+> - Storage filenames are always server-generated UUID4 keys (`resumes/<candidate_id>/<uuid4>.<ext>`); uploaded filenames are display-only and never trusted as filesystem paths; raw file bytes, `parsed_text`, `parsed_payload`, and PII are never logged.
+> - Uploads always create `is_master=false`. Designating or replacing a master requires explicit `POST /resumes/{id}/set-master` confirmation (`confirm_master_designation: true`).
+
 | Method & Path | Purpose | Request / Query | Response |
 | :--- | :--- | :--- | :--- |
-| `POST /resumes/upload` | Upload PDF/DOCX (`max 10 MB`, magic-byte + MIME validated) & parse sections/skills | `multipart/form-data` (`file`, `version_label`, `set_as_master: bool = false`) | `201` `ResumeDetailResponse` |
+| `POST /resumes/upload` | Upload PDF/DOCX (`max 10 MiB`, ZIP-bomb & encryption checked) with `is_master=false` & run deterministic baseline parse | `multipart/form-data` (`file`, `version_label`) | `201` `ResumeDetailResponse` |
 | `GET /resumes` | List candidate resumes (master + versions) | `include_archived: bool = false`, `page`, `page_size` | `PaginatedResponse<ResumeSummaryResponse>` |
-| `GET /resumes/{id}` | Resume detail with `sections[]` and `skills[]` | — | `ResumeDetailResponse` |
-| `POST /resumes/{id}/set-master` | Atomically promote resume to active master (archives prior master) | `{ "confirm_replace_master": true }` | `ResumeSummaryResponse` |
-| `DELETE /resumes/{id}` | Soft-delete non-master resume (`409 Conflict` if `is_master=true` and not replaced) | — | `204` |
-| `POST /resumes/{id}/analyze` | ATS keyword & gap analysis against a `job_id` or `target_role` | `{ "job_id": "uuid | null", "target_role": "str | null" }` | `201` `ResumeAnalysisResponse` |
-| `POST /resumes/generate` | Generate factual tailored `RESUME_DOCX`/`RESUME_PDF` or `COVER_LETTER_*` from verified profile only | `{ "source_resume_id": "uuid | null", "job_id": "uuid | null", "target_role": "str | null", "doc_types": ["RESUME_DOCX", "RESUME_PDF"], "template_key": "calm_ats_v1" }` | `201` `{ "documents": [GeneratedDocumentResponse] }` |
+| `GET /resumes/{id}` | Resume detail with `sections[]`, `skills[]`, and `parsed_payload` provenance | — | `ResumeDetailResponse` |
+| `POST /resumes/{id}/extract` | Run or re-run deterministic or consent-gated AI extraction (`GEMINI` requires `GEMINI_ENABLED=true`, `external_ai_consent=true`, and `allow_external_ai=true`) | `{ "mode": "DETERMINISTIC" \| "OLLAMA" \| "GEMINI", "allow_external_ai": false }` | `ResumeDetailResponse` |
+| `POST /resumes/{id}/set-master` | Atomically designate or replace active master resume (archives prior master; original files preserved) | `{ "confirm_master_designation": true }` | `ResumeSummaryResponse` |
+| `DELETE /resumes/{id}` | Soft-delete non-master resume (`409` if `is_master=true`), purge unreferenced physical file (`file_purged_at`), retain `source_resume_id` provenance row | — | `204` |
+| `POST /resumes/{id}/analyze` | ATS keyword & gap analysis against a `job_id` or `target_role` | `{ "job_id": "uuid \| null", "target_role": "str \| null" }` | `201` `ResumeAnalysisResponse` |
+| `POST /resumes/generate` | Generate factual tailored `RESUME_DOCX`/`RESUME_PDF` or `COVER_LETTER_*` from verified profile only | `{ "source_resume_id": "uuid \| null", "job_id": "uuid \| null", "target_role": "str \| null", "doc_types": ["RESUME_DOCX", "RESUME_PDF"], "template_key": "calm_ats_v1" }` | `201` `{ "documents": [GeneratedDocumentResponse] }` |
 | `GET /resumes/documents` | List generated documents (`factual_verification_passed` included) | `job_id`, `doc_type`, `page`, `page_size` | `PaginatedResponse<GeneratedDocumentResponse>` |
 | `GET /resumes/documents/{id}/download` | Authenticated binary download of generated DOCX/PDF | — | `200` Binary stream (`Content-Disposition: attachment`, `nosniff`) |
-| `GET /resumes/{id}/download` | Authenticated binary download of uploaded resume | — | `200` Binary stream (`Content-Disposition: attachment`, `nosniff`) |
+| `GET /resumes/{id}/download` | Authenticated binary download of uploaded resume (`404` if soft-deleted/purged) | — | `200` Binary stream (`Content-Disposition: attachment`, `nosniff`, `private, no-store`) |
 
 ### 4.9 Applications & Human Approval Module (`/api/v1/applications`) *(All Protected)*
 | Method & Path | Purpose | Request / Query | Response |
