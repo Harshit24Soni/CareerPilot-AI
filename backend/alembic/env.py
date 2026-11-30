@@ -9,7 +9,9 @@ from sqlalchemy import engine_from_config, pool
 
 import app.core.settings_model  # noqa: F401
 import app.modules.audit.models  # noqa: F401
+import app.modules.candidate.models  # noqa: F401
 import app.modules.notifications.models  # noqa: F401
+import app.modules.resume.models  # noqa: F401
 from alembic import context
 from app.core.config import get_settings, normalize_postgres_url
 from app.core.models_base import Base

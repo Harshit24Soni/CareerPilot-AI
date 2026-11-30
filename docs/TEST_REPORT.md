@@ -74,3 +74,19 @@
   - `npm test` (`vitest run`): `Test Files 6 passed (6)`, `Tests 30 passed (30)` (`0` skipped)
   - `npm run build` (`vite build`): `dist/index.html` (`0.49 kB`), CSS (`16.47 kB`), JS (`259.38 kB`), `✓ built in 15.02s`
 - **Independent Reviews (`P1-01`):** `qa-engineer` -> `PASS` (zero contradictions across 43-table schema, API DTOs, ADR-007/008, and lockfile); `security-reviewer` -> `SECURITY APPROVED`.
+
+
+### 8. `P1-02` — Phase 1 Models (`15` Tables), Seed & Alembic `0002` Verification (`main`)
+- **`P1-01` GitHub Actions CI Confirmation (`9b5b220`):** Run `46485652780` (`status=completed`, `conclusion=success`) — `Backend (Lint, Typecheck, Migrate, Pytest)`: `completed success`; `Frontend (Typecheck, Lint, Test, Build)`: `completed success`.
+- **`uv lock --check` & `uv sync --frozen` (`backend/`):** `Resolved 111 packages in 2ms`, `Checked 49 packages in 12ms` (`exit 0`).
+- **Alembic `0002` Live PostgreSQL 18 Round-Trip & Drift Check (`backend/`):**
+  - `uv run --no-sync alembic upgrade head`: `Running upgrade 0001_initial_core_schema -> 0002_candidate_and_resume_schema, Phase 1 schema: 9 Candidate tables (incl. CandidateAchievement) and 6 Resume tables.`
+  - `uv run --no-sync alembic check`: `No new upgrade operations detected.`
+  - `uv run --no-sync alembic downgrade 0001_initial_core_schema`: `Running downgrade 0002_candidate_and_resume_schema -> 0001_initial_core_schema, Phase 1 schema: 9 Candidate tables (incl. CandidateAchievement) and 6 Resume tables.`
+  - `uv run --no-sync alembic upgrade head` -> `alembic check`: `No new upgrade operations detected.`
+- **`uv run --no-sync ruff check app tests alembic`:** `All checks passed!`
+- **`uv run --no-sync ruff check --select S app tests alembic`:** `All checks passed!`
+- **`uv run --no-sync mypy app`:** `Success: no issues found in 34 source files`
+- **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):**
+  `TOTAL 1162 81 93%` — **`42 passed in 16.26s`** (`0` failed, `0` skipped; includes `test_alembic_0002_roundtrip_and_zero_metadata_drift`, `test_candidate_provenance_and_verification_constraints`, `test_resume_master_guard_file_bounds_and_provenance_nullification`, `test_initial_candidate_profile_seed_is_idempotent_and_unverified`, and all 37 Phase 0 tests).
+- **Independent Reviews (`P1-02`):** `qa-engineer` `STEP G` -> `PASS`; `security-reviewer` -> `SECURITY APPROVED`.

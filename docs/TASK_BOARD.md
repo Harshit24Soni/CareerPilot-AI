@@ -1,8 +1,8 @@
 # CAREERPILOT AI — PERSISTENT TASK BOARD
 
-**Current Phase:** Phase 1 `IN_PROGRESS` — `P1-01` Completed; Paused for Product Owner Review Before `P1-02`  
+**Current Phase:** Phase 1 `IN_PROGRESS` — `P1-02` Completed; Paused at Acceptance Gate Before `P1-03` / `P1-04`  
 **Coordinator:** Lead Orchestrator (CTO)  
-**Active Specialists (Phase 1):** `software-architect`, `backend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` inactive until Phase 2)*  
+**Active Specialists (Phase 1):** `backend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` inactive until Phase 2)*  
 **Status Legend:** `PLANNED` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTING` | `FAILED` | `COMPLETED`
 
 ---
@@ -154,7 +154,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Idempotent `0002_candidate_and_resume_schema.py` creating all 15 Phase 1 tables (total 20 tables across `0001`+`0002`).
 - **Acceptance Criteria:** `alembic upgrade head`, `downgrade 0001_initial_core_schema`, `upgrade head`, and `alembic check` succeed cleanly on PG 18 `careerpilot_test`; `uq_resumes_single_active_master`, `ck_*_origin`, `ck_*_verified_at`, and `uq_candidate_profiles_single_active` enforced at DB level.
 - **Tests Required:** Alembic `0002` round-trip (`upgrade` -> `check` -> `downgrade 0001` -> `upgrade`), constraint `IntegrityError` tests (`is_verified=True` without `verified_at`, invalid `origin`, `file_size_bytes > 10 MiB`, duplicate active master resume, duplicate active profile), and `qa-engineer` `STEP G` verification.
-- **Status:** `READY` *(Awaiting PO Review of `P1-01`)*
+- **Status:** `COMPLETED`
 
 ### Task `P1-03`: Candidate Profile Management & Verification API (`/api/v1/candidate`)
 - **Objective:** Implement complete protected CRUD, editable initial Medicaps profile seeding (`SYSTEM_SEEDED`, `is_verified=False`), and explicit human verification workflow for all 9 candidate models.

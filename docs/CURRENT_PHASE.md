@@ -1,9 +1,9 @@
 # CAREERPILOT AI — CURRENT PHASE
 
-- **Active Phase:** Phase 1 — Candidate Profile & Resume Ingestion (**`P1-01` Completed**; Paused for Product Owner Review Before `P1-02`)
-- **Authorization Status:** Phase 0 completed (`e06b747` / `4ae8eae`). Phase 1 Conditional Authorization executed through `P1-01` (contract reconciliation, security/provenance rules, dependency lock, regression verification). Implementation halted cleanly prior to `P1-02` pending Product Owner review.
-- **Completed Tasks:** `P0-01`–`P0-07`, `P1-01`
-- **Next Task (Awaiting PO Review):** `P1-02` (15 SQLAlchemy 2.0 models + Alembic `0002_candidate_and_resume_schema`)
-- **Active Specialists (Phase 1 `P1-01`):** `software-architect`, `backend-engineer`, `qa-engineer`, `security-reviewer`
+- **Active Phase:** Phase 1 — Candidate Profile & Resume Ingestion (**`P1-02` Completed**; Paused at Acceptance Gate Before `P1-03` / `P1-04`)
+- **Authorization Status:** `P1-01` CI verified (`46485652780` on `9b5b220`), `P1-02` executed & verified on PostgreSQL 18 (`42/42` Pytest, `alembic check` clean). Implementation paused prior to `P1-03`/`P1-04` pending Product Owner acceptance of `P1-02`.
+- **Completed Tasks:** `P0-01`–`P0-07`, `P1-01`, `P1-02`
+- **Next Tasks (Awaiting Authorization):** `P1-03` (`/api/v1/candidate`) & `P1-04` (`/api/v1/resumes`) in parallel isolated workspaces
+- **Active Specialists (Phase 1 `P1-02`):** `backend-engineer`, `qa-engineer`, `security-reviewer`
 - **Inactive Specialists (Deferred):** `discovery-engineer` (Phase 2), `ai-engineer` (activates at `P1-05`), `frontend-engineer` (activates at `P1-06`)
-- **Phase Boundary Rule:** Do **not** start `P1-02` or modify application code (`backend/app/**`, `frontend/src/**`) until explicit Product Owner sign-off on `P1-01` deliverables.
+- **Phase Boundary Rule:** Do **not** begin `P1-03` or `P1-04` until explicit Product Owner sign-off on `P1-02`.
