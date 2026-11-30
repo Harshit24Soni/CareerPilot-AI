@@ -1,4 +1,4 @@
-"""Idempotent initial candidate profile seed helper (MASTER_SPEC.md §3 / ADR-008)."""
+"""Idempotent initial candidate profile seed helper (MASTER_SPEC.md §3 / ADR-008 / ADR-009)."""
 
 from __future__ import annotations
 
@@ -21,9 +21,10 @@ from app.modules.candidate.models import (
 def seed_initial_candidate_profile(session: Session) -> CandidateProfile:
     """Create the initial editable candidate profile baseline if no active profile exists.
 
-    All seeded records are explicitly tagged ``origin='SYSTEM_SEEDED'`` and
-    ``is_verified=False`` so they remain editable and are never treated as verified
-    qualifications without explicit candidate confirmation.
+    Only explicitly established facts are populated; unconfirmed contact details,
+    exact start/graduation day of month, CGPA/percentage, and active backlogs remain
+    ``None`` until entered or verified by the candidate. All seeded records are tagged
+    ``origin='SYSTEM_SEEDED'`` and ``is_verified=False``.
     """
     existing = session.scalar(
         select(CandidateProfile).where(CandidateProfile.is_active.is_(True))
@@ -33,11 +34,12 @@ def seed_initial_candidate_profile(session: Session) -> CandidateProfile:
 
     profile = CandidateProfile(
         full_name="Harshit Soni",
-        email="candidate@careerpilot.local",
-        current_city="Indore",
-        current_state="Madhya Pradesh",
+        email=None,
+        phone=None,
+        current_city=None,
+        current_state=None,
         country="India",
-        headline="B.Tech CSE Undergraduate (2023–2027)",
+        headline="B.Tech Computer Science and Engineering (2023–2027)",
         origin=CandidateOrigin.SYSTEM_SEEDED.value,
         is_verified=False,
         verified_at=None,
@@ -86,12 +88,14 @@ def seed_initial_candidate_profile(session: Session) -> CandidateProfile:
             field_of_study="Computer Science and Engineering",
             institution="Medicaps University",
             batch_label="2023-2027",
-            start_date=date(2023, 8, 1),
-            graduation_date=date(2027, 6, 30),
+            start_date=None,
+            graduation_date=None,
+            expected_graduation_month=6,
+            expected_graduation_year=2027,
             is_current=True,
             cgpa=None,
             percentage=None,
-            active_backlogs=0,
+            active_backlogs=None,
             origin=CandidateOrigin.SYSTEM_SEEDED.value,
             is_verified=False,
             verified_at=None,

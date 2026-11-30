@@ -90,3 +90,16 @@
 - **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):**
   `TOTAL 1162 81 93%` — **`42 passed in 16.26s`** (`0` failed, `0` skipped; includes `test_alembic_0002_roundtrip_and_zero_metadata_drift`, `test_candidate_provenance_and_verification_constraints`, `test_resume_master_guard_file_bounds_and_provenance_nullification`, `test_initial_candidate_profile_seed_is_idempotent_and_unverified`, and all 37 Phase 0 tests).
 - **Independent Reviews (`P1-02`):** `qa-engineer` `STEP G` -> `PASS`; `security-reviewer` -> `SECURITY APPROVED`.
+
+
+### 9. `P1-02` Precision Revision — Forward Migration `0003_candidate_seed_precision` & Seed Alignment (`ADR-009`)
+- **Alembic `0003` Live PostgreSQL 18 Round-Trip & Drift Check (`backend/`):**
+  - `uv run --no-sync alembic upgrade head`: `Running upgrade 0002_candidate_and_resume_schema -> 0003_candidate_seed_precision, Align candidate profile/education nullability & expected graduation precision (ADR-009).`
+  - `uv run --no-sync alembic check`: `No new upgrade operations detected.`
+  - `uv run --no-sync alembic downgrade 0002_candidate_and_resume_schema`: clean rollback to `0002`.
+  - `uv run --no-sync alembic upgrade head` -> `alembic check`: `No new upgrade operations detected.`
+- **`uv run --no-sync ruff check app tests alembic` & `--select S`:** `All checks passed!`
+- **`uv run --no-sync mypy app`:** `Success: no issues found in 34 source files`
+- **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):**
+  `TOTAL 1164 81 93%` — **`42 passed in 30.28s`** (`0` failed, `0` skipped; verifies `0003` -> `0002` -> `0001` -> `head` round-trip, nullable `email` & `active_backlogs`, `expected_graduation_month`/`year` CHECK bounds, and precision-faithful `SYSTEM_SEEDED` baseline).
+- **Independent Re-Reviews (`P1-02` Revision):** `qa-engineer` -> `PASS`; `security-reviewer` -> `SECURITY APPROVED`.

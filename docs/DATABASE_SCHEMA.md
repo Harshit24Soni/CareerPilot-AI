@@ -2,7 +2,7 @@
 
 **Status:** Locked Contract (Updated in P1-01 via ADR-007 / ADR-008)  
 **Target Engine:** PostgreSQL 18 (`postgres:18-alpine` default / PG 18 local fallback / Supabase Free PG)  
-**ORM & Driver:** SQLAlchemy 2.0 + `psycopg[binary]` (v3) + Alembic (`0001`–`0005`)  
+**ORM & Driver:** SQLAlchemy 2.0 + `psycopg[binary]` (v3) + Alembic (`0001`–`0006`)  
 **Scope:** 1:1 blueprint of all **43 tables** (`9` Candidate + `5` Companies/Sources + `9` Jobs + `6` Resume + `8` Applications + `6` Automation), normalizing `candidate_achievements` from `MASTER_SPEC.md` §13 alongside the 42 base entities in §20.
 
 ---
@@ -50,32 +50,32 @@
 | 15 | `resumes` | Resume (6) | `0002` (Phase 1) | Soft-delete (`deleted_at`, `file_purged_at`, `archived_at`) |
 | 16 | `resume_sections` | Resume (6) | `0002` (Phase 1) | Mutable child (`ON DELETE CASCADE`) |
 | 17 | `resume_skills` | Resume (6) | `0002` (Phase 1) | **Append-only** per parse (`ON DELETE CASCADE`) |
-| 18 | `resume_analyses` | Resume (6) | `0002` (Phase 1) | **Append-only** snapshot (`job_id` FK in `0003`) |
-| 19 | `resume_job_mappings` | Resume (6) | `0002` (Phase 1) | Mutable mapping (`job_id` FK in `0003`) |
-| 20 | `generated_documents` | Resume (6) | `0002` (Phase 1) | Soft-delete (`deleted_at`, `job_id` FK in `0003`) |
-| 21 | `companies` | Companies/Sources (5) | `0003` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `jobs` |
-| 22 | `job_sources` | Companies/Sources (5) | `0003` (Phase 2) | Mutable provider catalog + `RESTRICT` |
-| 23 | `company_sources` | Companies/Sources (5) | `0003` (Phase 2) | Mutable per-company source binding |
-| 24 | `source_runs` | Companies/Sources (5) | `0003` (Phase 2) | **Append-only** run telemetry (`ON DELETE CASCADE`) |
-| 25 | `source_health` | Companies/Sources (5) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (company_source_id)`) |
-| 26 | `jobs` | Jobs (9) | `0003` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `applications` |
-| 27 | `job_locations` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 28 | `job_skills` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 29 | `job_dates` | Jobs (9) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
-| 30 | `job_compensation` | Jobs (9) | `0003` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
-| 31 | `job_benefits` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 32 | `job_links` | Jobs (9) | `0003` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
-| 33 | `job_history` | Jobs (9) | `0003` (Phase 2) | **Append-only** field/status log |
-| 34 | `job_matches` | Jobs (9) | `0004` (Phase 3) | Mutable 1:1 (`UNIQUE (candidate_id, job_id)`) |
-| 35 | `ai_analysis_runs` | Automation (6) | `0004` (Phase 3) | **Append-only** quota/telemetry log |
-| 36 | `applications` | Applications (8) | `0005` (Phase 4) | Protected (`UNIQUE (candidate_id, job_id)`, `CHECK` gate) |
-| 37 | `application_answers` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
-| 38 | `application_documents` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
-| 39 | `application_checklists` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
-| 40 | `application_events` | Applications (8) | `0005` (Phase 4) | **Append-only** immutable timeline |
-| 41 | `user_approvals` | Applications (8) | `0005` (Phase 4) | **Append-only** immutable approval record |
-| 42 | `recruiter_contacts` | Applications (8) | `0005` (Phase 4) | Soft-delete (`deleted_at`) + `CHECK` parent |
-| 43 | `follow_ups` | Applications (8) | `0005` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 18 | `resume_analyses` | Resume (6) | `0002` (Phase 1) | **Append-only** snapshot (`job_id` FK in `0004`) |
+| 19 | `resume_job_mappings` | Resume (6) | `0002` (Phase 1) | Mutable mapping (`job_id` FK in `0004`) |
+| 20 | `generated_documents` | Resume (6) | `0002` (Phase 1) | Soft-delete (`deleted_at`, `job_id` FK in `0004`) |
+| 21 | `companies` | Companies/Sources (5) | `0004` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `jobs` |
+| 22 | `job_sources` | Companies/Sources (5) | `0004` (Phase 2) | Mutable provider catalog + `RESTRICT` |
+| 23 | `company_sources` | Companies/Sources (5) | `0004` (Phase 2) | Mutable per-company source binding |
+| 24 | `source_runs` | Companies/Sources (5) | `0004` (Phase 2) | **Append-only** run telemetry (`ON DELETE CASCADE`) |
+| 25 | `source_health` | Companies/Sources (5) | `0004` (Phase 2) | Mutable 1:1 (`UNIQUE (company_source_id)`) |
+| 26 | `jobs` | Jobs (9) | `0004` (Phase 2) | Soft-delete (`deleted_at`) + `RESTRICT` from `applications` |
+| 27 | `job_locations` | Jobs (9) | `0004` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 28 | `job_skills` | Jobs (9) | `0004` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 29 | `job_dates` | Jobs (9) | `0004` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
+| 30 | `job_compensation` | Jobs (9) | `0004` (Phase 2) | Mutable 1:1 (`UNIQUE (job_id)`) |
+| 31 | `job_benefits` | Jobs (9) | `0004` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 32 | `job_links` | Jobs (9) | `0004` (Phase 2) | Mutable child (`ON DELETE CASCADE`) |
+| 33 | `job_history` | Jobs (9) | `0004` (Phase 2) | **Append-only** field/status log |
+| 34 | `job_matches` | Jobs (9) | `0005` (Phase 3) | Mutable 1:1 (`UNIQUE (candidate_id, job_id)`) |
+| 35 | `ai_analysis_runs` | Automation (6) | `0005` (Phase 3) | **Append-only** quota/telemetry log |
+| 36 | `applications` | Applications (8) | `0006` (Phase 4) | Protected (`UNIQUE (candidate_id, job_id)`, `CHECK` gate) |
+| 37 | `application_answers` | Applications (8) | `0006` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 38 | `application_documents` | Applications (8) | `0006` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 39 | `application_checklists` | Applications (8) | `0006` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
+| 40 | `application_events` | Applications (8) | `0006` (Phase 4) | **Append-only** immutable timeline |
+| 41 | `user_approvals` | Applications (8) | `0006` (Phase 4) | **Append-only** immutable approval record |
+| 42 | `recruiter_contacts` | Applications (8) | `0006` (Phase 4) | Soft-delete (`deleted_at`) + `CHECK` parent |
+| 43 | `follow_ups` | Applications (8) | `0006` (Phase 4) | Mutable child (`ON DELETE CASCADE`) |
 
 **Count Check:** `9` Candidate + `5` Companies/Sources + `9` Jobs + `6` Resume + `8` Applications + `6` Automation = **43 tables**.  
 *(Note: Per `ADR-007` (`P1-01`), candidate achievements from `MASTER_SPEC.md` §13 are modeled in a dedicated normalized `candidate_achievements` table instead of `candidate_profiles.achievements` JSONB so verification, `origin` provenance, `source_resume_id` FK, and `audit_logs` semantics match every other candidate section.)*
@@ -251,10 +251,10 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 
 ---
 
-## 5. Phase 1 Exact Locked Schema — Migration `0002_candidate_and_resume_schema` (15 Tables)
+## 5. Phase 1 Exact Locked Schema — Migrations `0002_candidate_and_resume_schema` & `0003_candidate_seed_precision` (15 Tables)
 
 > **Migration Dependency Note for `backend-engineer`:**  
-> Within `0002`, create `candidate_profiles` first, then `resumes`, then the remaining `candidate_*` tables (so `source_resume_id` FK -> `resumes(id)` resolves cleanly). Because `jobs` is created in Phase 2 (`0003`), `resume_analyses.job_id`, `resume_job_mappings.job_id`, and `generated_documents.job_id` are created as `UUID` columns with indexes in `0002`, and their `FOREIGN KEY` constraints referencing `jobs(id)` are added in `0003`.
+> Within `0002`, create `candidate_profiles` first, then `resumes`, then the remaining `candidate_*` tables (so `source_resume_id` FK -> `resumes(id)` resolves cleanly). Because `jobs` is created in Phase 2 (`0004`), `resume_analyses.job_id`, `resume_job_mappings.job_id`, and `generated_documents.job_id` are created as `UUID` columns with indexes in `0002`, and their `FOREIGN KEY` constraints referencing `jobs(id)` are added in `0004`. Incremental revision `0003_candidate_seed_precision` refines `candidate_profiles.email` (nullable), `candidate_education.active_backlogs` (nullable), and `candidate_education.expected_graduation_month`/`expected_graduation_year` (`ADR-009`).
 >
 > **Provenance & Verification Standard (`ADR-008`):** Every table in §5.1 carries `origin TEXT NOT NULL DEFAULT 'USER_ENTERED'` (`CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`), `is_verified BOOLEAN NOT NULL DEFAULT FALSE`, and `verified_at TIMESTAMPTZ NULL` (`CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`). Seeded Medicaps defaults start `origin = 'SYSTEM_SEEDED', is_verified = FALSE`. Resume imports set `origin = 'RESUME_EXTRACTED'` (or `'AI_SUGGESTED'`) with `is_verified = FALSE` and never overwrite `is_verified = TRUE` rows.
 
@@ -265,10 +265,10 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `UUID` | `NO` | `gen_random_uuid()` | `PRIMARY KEY` |
 | `full_name` | `TEXT` | `NO` | — | Editable candidate full name |
-| `email` | `TEXT` | `NO` | — | `UNIQUE` (`uq_candidate_profiles_email`) |
+| `email` | `TEXT` | `YES` | `NULL` | `UNIQUE` (`uq_candidate_profiles_email`, `NULL` until candidate enters real email; `0003`) |
 | `phone` | `TEXT` | `YES` | `NULL` | Contact number |
-| `current_city` | `TEXT` | `YES` | `NULL` | e.g., `'Indore'` |
-| `current_state` | `TEXT` | `YES` | `NULL` | e.g., `'Madhya Pradesh'` |
+| `current_city` | `TEXT` | `YES` | `NULL` | Unset (`NULL`) until candidate confirms city |
+| `current_state` | `TEXT` | `YES` | `NULL` | Unset (`NULL`) until candidate confirms state |
 | `country` | `TEXT` | `NO` | `'India'` | Country of residence |
 | `headline` | `TEXT` | `YES` | `NULL` | Short professional headline |
 | `summary` | `TEXT` | `YES` | `NULL` | Factual bio summary |
@@ -400,12 +400,14 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `field_of_study` | `TEXT` | `YES` | `NULL` | e.g., `'Computer Science and Engineering'` |
 | `institution` | `TEXT` | `NO` | — | e.g., `'Medicaps University'` |
 | `batch_label` | `TEXT` | `YES` | `NULL` | e.g., `'2023-2027'` |
-| `start_date` | `DATE` | `YES` | `NULL` | Enrollment date |
-| `graduation_date` | `DATE` | `YES` | `NULL` | Expected or actual graduation (e.g., `2027-06-30`) |
+| `start_date` | `DATE` | `YES` | `NULL` | Enrollment date (`NULL` unless exact day known) |
+| `graduation_date` | `DATE` | `YES` | `NULL` | Exact graduation day (`NULL` unless exact day known) |
+| `expected_graduation_month` | `INTEGER` | `YES` | `NULL` | `1..12` month (e.g., `6` for June 2027; added in `0003`) |
+| `expected_graduation_year` | `INTEGER` | `YES` | `NULL` | `1950..2100` year (e.g., `2027`; added in `0003`) |
 | `is_current` | `BOOLEAN` | `NO` | `TRUE` | Active enrollment flag |
 | `cgpa` | `NUMERIC(4, 2)` | `YES` | `NULL` | `CHECK (cgpa IS NULL OR (cgpa >= 0 AND cgpa <= 10))` |
 | `percentage` | `NUMERIC(5, 2)` | `YES` | `NULL` | `CHECK (percentage IS NULL OR (percentage >= 0 AND percentage <= 100))` |
-| `active_backlogs` | `INTEGER` | `NO` | `0` | `CHECK (active_backlogs >= 0)` |
+| `active_backlogs` | `INTEGER` | `YES` | `NULL` | `CHECK (active_backlogs IS NULL OR active_backlogs >= 0)` (`NULL` = unknown; `0003`) |
 | `origin` | `TEXT` | `NO` | `'USER_ENTERED'` | `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))` |
 | `is_verified` | `BOOLEAN` | `NO` | `FALSE` | Explicit candidate verification gate |
 | `verified_at` | `TIMESTAMPTZ` | `YES` | `NULL` | UTC timestamp when verified |
@@ -414,6 +416,9 @@ Dashboard and opt-in email notifications for matches, PPO discoveries, deadlines
 | `updated_at` | `TIMESTAMPTZ` | `NO` | `now()` | UTC update time |
 
 - **Constraints & Indexes:**
+  - `ck_candidate_education_expected_graduation_month`: `CHECK (expected_graduation_month IS NULL OR (expected_graduation_month >= 1 AND expected_graduation_month <= 12))`
+  - `ck_candidate_education_expected_graduation_year`: `CHECK (expected_graduation_year IS NULL OR (expected_graduation_year >= 1950 AND expected_graduation_year <= 2100))`
+  - `ck_candidate_education_active_backlogs`: `CHECK (active_backlogs IS NULL OR active_backlogs >= 0)`
   - `ck_candidate_education_dates`: `CHECK (graduation_date IS NULL OR start_date IS NULL OR graduation_date >= start_date)`
   - `ck_candidate_education_origin`: `CHECK (origin IN ('SYSTEM_SEEDED', 'USER_ENTERED', 'RESUME_EXTRACTED', 'AI_SUGGESTED'))`
   - `ck_candidate_education_verified_at`: `CHECK (is_verified = FALSE OR verified_at IS NOT NULL)`
@@ -621,9 +626,9 @@ Stores uploaded candidate resumes, preserves the active master resume permanentl
 
 ---
 
-## 6. Phases 2–4 Locked Contracts & Invariants (Migrations `0003`–`0005` — 23 Tables)
+## 6. Phases 2–4 Locked Contracts & Invariants (Migrations `0004`–`0006` — 23 Tables)
 
-### 6.1 Migration `0003` — Companies, Sources & Normalized Jobs (13 Tables + `0002` Job FKs)
+### 6.1 Migration `0004` — Companies, Sources & Normalized Jobs (13 Tables + `0002` Job FKs)
 
 #### Companies & Sources Domain (5 Tables)
 
@@ -650,7 +655,7 @@ Stores uploaded candidate resumes, preserves the active master resume permanentl
 5. **`source_health`** *(1:1 Mutable Circuit Breaker)*
    - Key columns: `id UUID PK`, `company_source_id UUID NOT NULL UNIQUE REFERENCES company_sources(id) ON DELETE CASCADE`, `consecutive_failures INTEGER NOT NULL DEFAULT 0` (`CHECK (consecutive_failures >= 0)`), `last_success_at TIMESTAMPTZ NULL`, `last_failure_at TIMESTAMPTZ NULL`, `next_retry_at TIMESTAMPTZ NULL`, `circuit_state TEXT NOT NULL DEFAULT 'CLOSED'` (`CHECK (circuit_state IN ('CLOSED', 'OPEN', 'HALF_OPEN'))`), `last_error_message TEXT NULL`, `created_at`, `updated_at`.
 
-#### Jobs Domain (8 Tables in `0003`; `job_matches` in `0004`)
+#### Jobs Domain (8 Tables in `0004`; `job_matches` in `0005`)
 
 6. **`jobs`** *(Soft-delete: `deleted_at`, `ON DELETE RESTRICT` from `companies` and `job_sources`)*
    - Key columns:
@@ -707,14 +712,14 @@ Stores uploaded candidate resumes, preserves the active master resume permanentl
     - `id UUID PK`, `job_id UUID NOT NULL REFERENCES jobs(id) ON DELETE CASCADE`, `change_type TEXT NOT NULL` (`CHECK (change_type IN ('DISCOVERED', 'STATUS_CHANGED', 'PPO_UPDATED', 'DEDUP_UPDATED', 'DETAILS_UPDATED', 'EXPIRED', 'CLOSED'))`), `field_name TEXT NULL`, `old_value JSONB NULL`, `new_value JSONB NULL`, `source_run_id UUID NULL REFERENCES source_runs(id) ON DELETE SET NULL`, `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`.
     - Index: `ix_job_history_job_created ON job_history (job_id, created_at DESC)`.
 
-14. **Deferred `0002` FKs added in `0003`:**
+14. **Deferred `0002` FKs added in `0004`:**
     - `ALTER TABLE resume_analyses ADD CONSTRAINT fk_resume_analyses_job_id FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL;`
     - `ALTER TABLE resume_job_mappings ADD CONSTRAINT fk_resume_job_mappings_job_id FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE;`
     - `ALTER TABLE generated_documents ADD CONSTRAINT fk_generated_documents_job_id FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL;`
 
 ---
 
-### 6.2 Migration `0004` — Eligibility, Matching & AI Telemetry (2 Tables)
+### 6.2 Migration `0005` — Eligibility, Matching & AI Telemetry (2 Tables)
 
 1. **`job_matches`** *(1:1 per Candidate-Job pair; `ON DELETE CASCADE`)*
    - `id UUID PK`
@@ -743,9 +748,9 @@ Stores uploaded candidate resumes, preserves the active master resume permanentl
 
 ---
 
-### 6.3 Migration `0005` — Applications, Approval Gate, Contacts & Follow-Ups (8 Tables)
+### 6.3 Migration `0006` — Applications, Approval Gate, Contacts & Follow-Ups (8 Tables)
 
-> **Migration Dependency Note (`0005`):**  
+> **Migration Dependency Note (`0006`):**  
 > Create `applications` first (with `current_approval_id UUID NULL`), create `user_approvals` referencing `applications(id) ON DELETE RESTRICT`, then execute `ALTER TABLE applications ADD CONSTRAINT fk_applications_current_approval FOREIGN KEY (current_approval_id) REFERENCES user_approvals(id) ON DELETE RESTRICT;` followed by the `CHECK` guard.
 
 1. **`applications`** *(Protected Lifecycle Record — `ON DELETE RESTRICT` from `candidate_profiles`, `jobs`, `user_approvals`)*

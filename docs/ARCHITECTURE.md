@@ -200,7 +200,7 @@ CareerPilot-AI/
 
 ## 6. Database Entity Relationship Design (PostgreSQL 18 + SQLAlchemy 2.0)
 
-All **43 tables** (`42` base entities from `MASTER_SPEC.md` §20 + normalized `candidate_achievements` per `ADR-007`, implemented incrementally per phase via Alembic migrations `0001`–`0005` while locked as a blueprint in `docs/DATABASE_SCHEMA.md`) use:
+All **43 tables** (`42` base entities from `MASTER_SPEC.md` §20 + normalized `candidate_achievements` per `ADR-007`, implemented incrementally per phase via Alembic migrations `0001`–`0006` while locked as a blueprint in `docs/DATABASE_SCHEMA.md`) use:
 - `UUID` primary keys (`gen_random_uuid()` / Python `uuid4`).
 - `TIMESTAMPTZ` UTC timestamps (`created_at`, plus `updated_at` on mutable tables only; append-only event/audit tables omit `updated_at`).
 - Explicit foreign keys (`ON DELETE CASCADE` for child attributes, `ON DELETE RESTRICT` for `companies -> jobs`, `jobs -> applications`, `user_approvals -> applications`, and audit/application history), unique constraints for deduplication, and `deleted_at` soft-delete on mutable catalog entities (`companies`, `jobs`, `resumes`, `recruiter_contacts`).
@@ -289,10 +289,10 @@ All routes use versioned `/api/v1` prefix, Pydantic v2 schemas, a single canonic
 ## 8. Phased Implementation Plan (Phase 0 – Phase 6)
 
 - **Phase 0 — Foundation, Repository, DB & Config:** Git init + baseline commit (`main`), tooling (`uv`/Python 3.11.3 + Node 22 + React 18), FastAPI core skeleton, React Calm Tech shell (`/profile`, `/calendar`, 11 nav views, Notification slot), Docker Compose pinned `postgres:18-alpine` (local PG 18 fallback), Alembic core baseline (`0001_initial_core_schema.py`), CI workflow, config/env validation, health checks, core docs.
-- **Phase 1 — Candidate Profile & Resume Ingestion:** Alembic `0002` (9 candidate + 6 resume = 15 tables), Candidate CRUD + `origin` provenance & explicit verification workflow, hardened PDF/DOCX upload & extraction, explicit master resume designation, Candidate Profile UI.
-- **Phase 2 — Company Registry, Sources & Discovery Engine:** Alembic `0003` (companies/sources/jobs tables), 100–150 company YAML seed, `BaseSourceAdapter`, Greenhouse/Lever/Ashby/career-page/alert adapters, normalization, deduplication & expiration tracking, APScheduler + GitHub Actions mode.
-- **Phase 3 — Eligibility, AI Matching & PPO Intelligence:** Alembic `0004` (`job_matches`, `ai_analysis_runs`), deterministic eligibility gate, 7-dimension configurable scoring (exact + synonym + Sentence Transformers + Ollama/Gemini optional + deterministic fallback), PPO evidence classifier (`CONFIRMED`/`POSSIBLE`/`UNKNOWN` + citation).
-- **Phase 4 — Resume Studio & Application Preparation:** Alembic `0005` (applications/approvals/contacts/follow-ups), ATS keyword gap analyzer, factual DOCX/PDF generator, Application Strategy Engine, Playwright form preparer, **mandatory Human Approval state machine**, Playwright E2E harness.
+- **Phase 1 — Candidate Profile & Resume Ingestion:** Alembic `0002`+`0003` (9 candidate + 6 resume = 15 tables), Candidate CRUD + `origin` provenance & explicit verification workflow, hardened PDF/DOCX upload & extraction, explicit master resume designation, Candidate Profile UI.
+- **Phase 2 — Company Registry, Sources & Discovery Engine:** Alembic `0004` (companies/sources/jobs tables), 100–150 company YAML seed, `BaseSourceAdapter`, Greenhouse/Lever/Ashby/career-page/alert adapters, normalization, deduplication & expiration tracking, APScheduler + GitHub Actions mode.
+- **Phase 3 — Eligibility, AI Matching & PPO Intelligence:** Alembic `0005` (`job_matches`, `ai_analysis_runs`), deterministic eligibility gate, 7-dimension configurable scoring (exact + synonym + Sentence Transformers + Ollama/Gemini optional + deterministic fallback), PPO evidence classifier (`CONFIRMED`/`POSSIBLE`/`UNKNOWN` + citation).
+- **Phase 4 — Resume Studio & Application Preparation:** Alembic `0006` (applications/approvals/contacts/follow-ups), ATS keyword gap analyzer, factual DOCX/PDF generator, Application Strategy Engine, Playwright form preparer, **mandatory Human Approval state machine**, Playwright E2E harness.
 - **Phase 5 — Frontend Dashboard & Analytics:** Complete Calm Tech 11-view React dashboard, DOMPurify HTML/URL sanitization, Overview metrics, Discover/Recommended/PPO views, Job comparison, Jan–Apr 2027 Opportunity Calendar, Application Center & Tracker, Skill Gap & DB-driven Analytics.
 - **Phase 6 — Scheduling, Notifications, Hardening & Deployment:** Dashboard + opt-in email notifications, security hardening audit, full Playwright E2E regression suite, Supabase Free + Vercel Hobby + Local deployment verification & final acceptance report.
 

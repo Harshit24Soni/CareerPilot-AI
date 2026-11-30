@@ -174,7 +174,7 @@ class CandidateProfile(UUIDPrimaryKeyMixin, CandidateProvenanceMixin, TimestampM
     )
 
     full_name: Mapped[str] = mapped_column(Text, nullable=False)
-    email: Mapped[str] = mapped_column(Text, nullable=False)
+    email: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     phone: Mapped[str | None] = mapped_column(Text, nullable=True)
     current_city: Mapped[str | None] = mapped_column(Text, nullable=True)
     current_state: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -514,7 +514,20 @@ class CandidateEducation(
             "percentage IS NULL OR (percentage >= 0 AND percentage <= 100)",
             name="percentage",
         ),
-        CheckConstraint("active_backlogs >= 0", name="active_backlogs"),
+        CheckConstraint(
+            "active_backlogs IS NULL OR active_backlogs >= 0",
+            name="active_backlogs",
+        ),
+        CheckConstraint(
+            "expected_graduation_month IS NULL OR "
+            "(expected_graduation_month >= 1 AND expected_graduation_month <= 12)",
+            name="expected_graduation_month",
+        ),
+        CheckConstraint(
+            "expected_graduation_year IS NULL OR "
+            "(expected_graduation_year >= 1950 AND expected_graduation_year <= 2100)",
+            name="expected_graduation_year",
+        ),
         CheckConstraint(
             "graduation_date IS NULL OR start_date IS NULL OR graduation_date >= start_date",
             name="dates",
@@ -534,6 +547,8 @@ class CandidateEducation(
     batch_label: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     graduation_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expected_graduation_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    expected_graduation_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_current: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False,
@@ -542,11 +557,10 @@ class CandidateEducation(
     )
     cgpa: Mapped[Decimal | None] = mapped_column(Numeric(4, 2), nullable=True)
     percentage: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
-    active_backlogs: Mapped[int] = mapped_column(
+    active_backlogs: Mapped[int | None] = mapped_column(
         Integer,
-        nullable=False,
-        default=0,
-        server_default=text("0"),
+        nullable=True,
+        default=None,
     )
 
     candidate: Mapped[CandidateProfile] = relationship(back_populates="educations")
