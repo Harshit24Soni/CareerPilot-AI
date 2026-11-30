@@ -45,12 +45,15 @@ def test_supavisor_transaction_pooler_disables_prepared_statements() -> None:
     assert "prepare_threshold" not in build_connect_args(direct_url)
 
 
-def test_settings_allowed_origins_parsing_and_wildcard_rejection() -> None:
-    s = Settings(allowed_origins="http://localhost:5173/, https://app.example.com/")
+def test_settings_allowed_origins_parsing_and_wildcard_rejection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+    s = Settings(_env_file=None, allowed_origins="http://localhost:5173/, https://app.example.com/")
     assert s.allowed_origins == ["http://localhost:5173", "https://app.example.com"]
 
     with pytest.raises(ValidationError, match="Wildcard"):
-        Settings(allowed_origins="*")
+        Settings(_env_file=None, allowed_origins="*")
 
 
 def test_extract_database_name() -> None:
@@ -59,29 +62,48 @@ def test_extract_database_name() -> None:
 
 
 @pytest.mark.parametrize("bad_secret", ["", "   ", "\t\n"])
-def test_settings_rejects_empty_or_whitespace_secrets(bad_secret: str) -> None:
+def test_settings_rejects_empty_or_whitespace_secrets(
+    bad_secret: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("API_AUTH_TOKEN", raising=False)
+    monkeypatch.delenv("SESSION_SECRET", raising=False)
+    monkeypatch.delenv("AUTH_SECRET_KEY", raising=False)
     with pytest.raises(ValidationError, match="API_AUTH_TOKEN"):
-        Settings(api_auth_token=bad_secret)
+        Settings(_env_file=None, api_auth_token=bad_secret)
     with pytest.raises(ValidationError, match="SESSION_SECRET"):
-        Settings(session_secret=bad_secret)
+        Settings(_env_file=None, session_secret=bad_secret)
 
 
-def test_settings_production_secret_requirements() -> None:
+def test_settings_production_secret_requirements(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("API_AUTH_TOKEN", raising=False)
+    monkeypatch.delenv("SESSION_SECRET", raising=False)
+    monkeypatch.delenv("AUTH_SECRET_KEY", raising=False)
     valid_secret = "a" * 32
     # Reject default dev secrets in production
     with pytest.raises(ValidationError, match="API_AUTH_TOKEN"):
-        Settings(app_env="production", session_secret=valid_secret)
+        Settings(_env_file=None, app_env="production", session_secret=valid_secret)
     with pytest.raises(ValidationError, match="SESSION_SECRET"):
-        Settings(app_env="production", api_auth_token=valid_secret)
+        Settings(_env_file=None, app_env="production", api_auth_token=valid_secret)
 
     # Reject short (< 32 chars) secrets in production
     with pytest.raises(ValidationError, match="API_AUTH_TOKEN"):
-        Settings(app_env="production", api_auth_token="too-short", session_secret=valid_secret)
+        Settings(
+            _env_file=None,
+            app_env="production",
+            api_auth_token="too-short",
+            session_secret=valid_secret,
+        )
     with pytest.raises(ValidationError, match="SESSION_SECRET"):
-        Settings(app_env="production", api_auth_token=valid_secret, session_secret="too-short")
+        Settings(
+            _env_file=None,
+            app_env="production",
+            api_auth_token=valid_secret,
+            session_secret="too-short",
+        )
 
     # Accept valid >= 32-char non-default secrets in production
     prod = Settings(
+        _env_file=None,
         app_env="production",
         api_auth_token="prod-api-token-1234567890abcdefgh",
         session_secret="prod-session-sec-1234567890abcdef",
