@@ -103,3 +103,13 @@
 - **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):**
   `TOTAL 1164 81 93%` — **`42 passed in 30.28s`** (`0` failed, `0` skipped; verifies `0003` -> `0002` -> `0001` -> `head` round-trip, nullable `email` & `active_backlogs`, `expected_graduation_month`/`year` CHECK bounds, and precision-faithful `SYSTEM_SEEDED` baseline).
 - **Independent Re-Reviews (`P1-02` Revision):** `qa-engineer` -> `PASS`; `security-reviewer` -> `SECURITY APPROVED`.
+
+
+### 10. `P1-02` Final Migration-Safety Acceptance — Populated-DB Fail-Closed Downgrade Guard (`0003`)
+- **GitHub Actions CI Run (`a37f3e6`):** Run `46491000113` (`completed success` across `Backend` & `Frontend` jobs, `https://github.com/Harshit24Soni/CareerPilot-AI/actions/runs/46491000113`).
+- **`uv run --no-sync ruff check app tests alembic` & `--select S`:** `All checks passed!`
+- **`uv run --no-sync mypy app`:** `Success: no issues found in 34 source files`
+- **`uv run --no-sync alembic upgrade head` + `alembic check`:** `No new upgrade operations detected.`
+- **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):**
+  `TOTAL 1164 81 93%` — **`44 passed in 30.20s`** (`0` failed, `0` skipped; includes `test_0003_downgrade_fails_closed_on_populated_nulls_without_data_loss` verifying `NonLosslessDowngradeError` preserves `email=NULL`, `active_backlogs=NULL`, and `expected_graduation_month=6`/`year=2027` at `0003`, and `test_0003_downgrade_protects_expected_graduation_precision_when_email_and_backlogs_set`).
+- **Independent Reviews:** `qa-engineer` -> `PASS`; `security-reviewer` -> `SECURITY APPROVED`.

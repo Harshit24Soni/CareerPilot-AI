@@ -518,3 +518,135 @@ def test_initial_candidate_profile_seed_is_idempotent_and_unverified(
         assert reseeded.full_name == "Updated Candidate Name"
         assert len(reseeded.educations) == 1
         assert len(reseeded.availabilities) == 2
+
+
+
+@pytest.mark.integration
+def test_0003_downgrade_fails_closed_on_populated_nulls_without_data_loss(
+    phase1_test_engine,
+    test_settings: Settings,
+) -> None:
+    """Verify 0003 -> 0002 downgrade refuses populated NULL email/backlogs or June 2027 data."""
+    db_url = _get_test_db_url(test_settings)
+    cfg = _make_alembic_config(db_url)
+
+    with Session(phase1_test_engine) as session:
+        profile = CandidateProfile(
+            full_name="Harshit Soni",
+            email=None,
+            current_city=None,
+            current_state=None,
+            origin=CandidateOrigin.SYSTEM_SEEDED.value,
+            is_verified=False,
+            verified_at=None,
+        )
+        session.add(profile)
+        session.flush()
+
+        education = CandidateEducation(
+            candidate_id=profile.id,
+            degree="B.Tech Computer Science and Engineering",
+            institution="Medicaps University",
+            batch_label="2023-2027",
+            start_date=None,
+            graduation_date=None,
+            expected_graduation_month=6,
+            expected_graduation_year=2027,
+            active_backlogs=None,
+            origin=CandidateOrigin.SYSTEM_SEEDED.value,
+            is_verified=False,
+            verified_at=None,
+        )
+        session.add(education)
+        session.commit()
+        profile_id = profile.id
+        education_id = education.id
+
+    with pytest.raises(RuntimeError) as exc_info:
+        command.downgrade(cfg, "0002_candidate_and_resume_schema")
+
+    message = str(exc_info.value)
+    assert "Refusing non-lossless downgrade" in message
+    assert "email IS NULL" in message
+    assert "active_backlogs IS NULL" in message
+    assert "expected_graduation_month/year" in message
+
+    with phase1_test_engine.connect() as conn:
+        version_num = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+    assert version_num == "0003_candidate_seed_precision"
+
+    with Session(phase1_test_engine) as verify_session:
+        persisted_profile = verify_session.get(CandidateProfile, profile_id)
+        persisted_edu = verify_session.get(CandidateEducation, education_id)
+        assert persisted_profile is not None
+        assert persisted_profile.email is None
+        assert persisted_profile.is_verified is False
+        assert persisted_edu is not None
+        assert persisted_edu.active_backlogs is None
+        assert persisted_edu.expected_graduation_month == 6
+        assert persisted_edu.expected_graduation_year == 2027
+        assert persisted_edu.is_verified is False
+
+    command.check(cfg)
+
+
+@pytest.mark.integration
+def test_0003_downgrade_protects_expected_graduation_precision_when_email_and_backlogs_set(
+    phase1_test_engine,
+    test_settings: Settings,
+) -> None:
+    """Verify 0003 -> 0002 blocks silent drop of expected graduation precision."""
+    db_url = _get_test_db_url(test_settings)
+    cfg = _make_alembic_config(db_url)
+
+    with Session(phase1_test_engine) as session:
+        profile = CandidateProfile(
+            full_name="Harshit Soni",
+            email="verified.user@example.edu",
+            origin=CandidateOrigin.USER_ENTERED.value,
+            is_verified=False,
+        )
+        session.add(profile)
+        session.flush()
+
+        education = CandidateEducation(
+            candidate_id=profile.id,
+            degree="B.Tech Computer Science and Engineering",
+            institution="Medicaps University",
+            batch_label="2023-2027",
+            expected_graduation_month=6,
+            expected_graduation_year=2027,
+            active_backlogs=1,
+            origin=CandidateOrigin.USER_ENTERED.value,
+            is_verified=False,
+        )
+        session.add(education)
+        session.commit()
+        education_id = education.id
+
+    with pytest.raises(RuntimeError) as exc_info:
+        command.downgrade(cfg, "0002_candidate_and_resume_schema")
+
+    message = str(exc_info.value)
+    assert "expected_graduation_month/year" in message
+    assert "email IS NULL" not in message
+    assert "active_backlogs IS NULL" not in message
+
+    with Session(phase1_test_engine) as verify_session:
+        persisted_edu = verify_session.get(CandidateEducation, education_id)
+        assert persisted_edu is not None
+        assert persisted_edu.expected_graduation_month == 6
+        assert persisted_edu.expected_graduation_year == 2027
+        assert persisted_edu.active_backlogs == 1
+
+    # Clean explicit removal allows lossless 0003 -> 0002 -> 0003 round-trip.
+    _truncate_phase1_tables(phase1_test_engine)
+    command.downgrade(cfg, "0002_candidate_and_resume_schema")
+    with phase1_test_engine.connect() as conn:
+        version_after_down = conn.execute(
+            text("SELECT version_num FROM alembic_version")
+        ).scalar_one()
+    assert version_after_down == "0002_candidate_and_resume_schema"
+
+    command.upgrade(cfg, "head")
+    command.check(cfg)
