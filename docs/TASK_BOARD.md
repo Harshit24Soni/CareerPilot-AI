@@ -1,8 +1,8 @@
 # CAREERPILOT AI — PERSISTENT TASK BOARD
 
-**Current Phase:** Phase 0 — Completed (`P0-01`–`P0-07` Verified & Integrated on `main`; Awaiting Phase 1 Authorization)  
+**Current Phase:** Phase 0 Completed (`origin/main` `e06b747`, CI `46382948321`) — Phase 1 (`P1-01`–`P1-08`) Planned & Awaiting Explicit Authorization  
 **Coordinator:** Lead Orchestrator (CTO)  
-**Active Specialists (Pre-Phase 0 / Phase 0):** `software-architect`, `devops-engineer`, `backend-engineer`, `frontend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` and `ai-engineer` inactive until Phases 2–3)*  
+**Active Specialists (Pre-Phase 1):** `coordinator` *(Phase 1 will activate `software-architect`, `backend-engineer`, `ai-engineer`, `frontend-engineer`, `qa-engineer`, `security-reviewer`, and `devops-engineer` only as needed per task; keep `discovery-engineer` inactive until Phase 2)*  
 **Status Legend:** `PLANNED` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTING` | `FAILED` | `COMPLETED`
 
 ---
@@ -12,7 +12,7 @@
 | Phase | Milestone Name | Scope Summary | Gate Status |
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | Foundation, Repo, DB & Config | Git init + baseline commit (`main`), `uv`/Python 3.11.3 + Node 22/React 18 skeletons, Docker `postgres:18-alpine` (local PG 18 fallback), core Alembic `0001` migration (5 core tables), CI, health checks, core docs | `COMPLETED` |
-| **Phase 1** | Candidate Profile & Resume Ingestion | Alembic `0002` (8 candidate + 6 resume tables), Candidate CRUD + verification workflow, PDF/DOCX parser, immutable master resume store, Profile UI | `PLANNED` |
+| **Phase 1** | Candidate Profile & Resume Ingestion | Alembic `0002` (8 candidate + 6 resume tables), Candidate CRUD + verification workflow, deterministic PDF/DOCX + optional AI extraction, immutable master resume store, Profile & Upload UI (`P1-01`–`P1-08`) | `PLANNED` (Awaiting Authorization) |
 | **Phase 2** | Discovery Engine & Company Registry | Alembic `0003` (companies/sources/jobs tables), 100–150 company YAML registry, `BaseSourceAdapter`, Greenhouse/Lever/Ashby/career-page/alert adapters, normalization, dedup/expiration, APScheduler + GHA, `SOURCE_INTEGRATION_GUIDE.md` | `PLANNED` |
 | **Phase 3** | Eligibility, AI Matching & PPO Intel | Alembic `0004` (`job_matches`, `ai_analysis_runs`), deterministic eligibility rules, 7-weight scoring, Ollama/ST/Gemini/deterministic fallback, PPO classifier, `AI_MATCHING_DESIGN.md` | `PLANNED` |
 | **Phase 4** | Resume Studio & Application Prep | Alembic `0005` (applications/approvals/contacts/follow-ups), ATS gap analysis, factual DOCX/PDF generator, Strategy Engine, Playwright form preparer, **Human Approval State Machine**, Playwright E2E harness, `APPLICATION_AUTOMATION.md` | `PLANNED` |
@@ -122,3 +122,118 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Parallel Window 1:** `P0-02` (`software-architect`) and `P0-03` (`devops-engineer`) on isolated branches/worktrees (`STEP G` QA check + merge `P0-02`/`P0-03` before Window 2).
 - **Parallel Window 2:** `P0-04`→`P0-05` (`backend-engineer`) and `P0-06` (`frontend-engineer`) on isolated branches/worktrees (`STEP G` QA check per branch before merge).
 - **Integration Checkpoint (`P0-07`):** `devops-engineer` + `qa-engineer` + `security-reviewer` + Coordinator final Phase 0 inspection.
+
+---
+
+## 4. Phase 1 Detailed Task Breakdown (`P1-01` – `P1-08`)
+
+> **Phase 1 Non-Negotiable Rules (`MASTER_SPEC.md` §3, §13, §17, §25, §29):**
+> 1. **Zero Fabrication:** Never invent candidate qualifications, experience, projects, achievements, CGPA/marks, or certifications.
+> 2. **Strict Extracted vs. Verified Separation:** Parsed resume items are staged with `is_verified = FALSE` (`verified_at = NULL`) and must never overwrite existing `is_verified = TRUE` candidate records without explicit human action.
+> 3. **Master Resume Preservation:** Original uploaded files are preserved privately; the active master resume (`is_master = TRUE`) is never overwritten automatically and cannot be deleted while active.
+> 4. **Private Candidate Documents:** Stored outside static routes under `STORAGE_ROOT` with `resolve_safe_storage_path()`, authenticated access (`require_auth`), and no transmission to external AI unless `external_ai_consent = TRUE`.
+> 5. **Optional AI + Deterministic Fallback:** Full PDF/DOCX text, section, skill, and profile extraction must work deterministically without Ollama or Gemini.
+
+### Task `P1-01`: Phase 1 Contract Review & Parsing Dependency Lock
+- **Objective:** Confirm Phase 1 schema/API readiness against `docs/DATABASE_SCHEMA.md` §5 and `docs/API_DESIGN.md` (§4.1, §4.7) and lock PDF/DOCX/multipart dependencies.
+- **Description:** Consult `software-architect`, `backend-engineer`, `ai-engineer`, `frontend-engineer`, `qa-engineer`, and `security-reviewer` on Phase 1 edge cases (multipart upload validation, `GET /api/v1/resumes/{id}/download` exact response headers, deterministic vs optional AI extraction JSON schema, initial editable Medicaps B.Tech CSE 2023–2027 seed defaults). Add `pypdf`, `python-docx`, and `python-multipart` to `backend/pyproject.toml` (base dependencies so Phase 1 works out of the box without `[ai]` extras) and update `backend/uv.lock`. Record any Phase 1 design decisions as ADRs in `docs/DECISIONS.md`.
+- **Dependencies:** Phase 0 completed (`P0-07`) and explicit Product Owner authorization of Phase 1.
+- **Responsible Agent:** `software-architect` + `backend-engineer`
+- **Files Allowed to Change:** `backend/pyproject.toml`, `backend/uv.lock`, `docs/DECISIONS.md`, `docs/API_DESIGN.md` (minor clarifications only if needed), `docs/DATABASE_SCHEMA.md` (minor clarifications only if needed)
+- **Expected Output:** Updated `uv.lock` with `pypdf`, `python-docx`, `python-multipart` and signed-off Phase 1 extraction/verification contract.
+- **Acceptance Criteria:** `uv sync --frozen` resolves cleanly for Python 3.11.3; `ruff`, `mypy`, and existing 37 Phase 0 Pytest tests remain green; all consulted specialists agree on extracted vs verified DTOs and `external_ai_consent` gating.
+- **Tests Required:** `uv run --no-sync ruff check app tests alembic`, `uv run --no-sync mypy app`, and Phase 0 regression `pytest`.
+- **Status:** `PLANNED`
+
+### Task `P1-02`: Phase 1 SQLAlchemy 2.0 Models & Alembic Migration `0002` (14 Tables)
+- **Objective:** Implement the 14 locked Phase 1 tables (`8` Candidate + `6` Resume) in SQLAlchemy 2.0 and verify forward/rollback/drift-free Alembic migration `0002_candidate_and_resume_schema` against PostgreSQL 18.
+- **Description:** Implement `backend/app/modules/candidate/models.py` (`CandidateProfile`, `CandidatePreference`, `CandidateAvailability`, `CandidateSkill`, `CandidateProject`, `CandidateEducation`, `CandidateExperience`, `CandidateCertification`) and `backend/app/modules/resume/models.py` (`Resume`, `ResumeSection`, `ResumeSkill`, `ResumeAnalysis`, `ResumeJobMapping`, `GeneratedDocument`). Import both in `backend/alembic/env.py` and generate `0002_candidate_and_resume_schema.py` matching `docs/DATABASE_SCHEMA.md` §5 (`uq_candidate_profiles_single_active`, `uq_candidate_preferences_candidate_id`, `uq_candidate_skills_candidate_norm`, `uq_resumes_single_active_master`, `uq_resume_skills_resume_norm`, `uq_resume_job_mappings_resume_job`, `ck_*_verified_at`, `ck_*_dates`, `file_size_bytes > 0`, `mime_type` allowlist; `job_id` indexed UUID columns without Phase 2 `jobs` FKs). Include idempotent initial candidate profile seed service (B.Tech CSE, Medicaps University, June 2027, 2023–2027, Jan 1–Apr 30 2027 window + continuation, PPO priority HIGH — all editable).
+- **Dependencies:** `P1-01`
+- **Responsible Agent:** `backend-engineer` (sole Alembic migration author; verified by `qa-engineer`)
+- **Files Allowed to Change:** `backend/app/modules/candidate/models.py`, `backend/app/modules/resume/models.py`, `backend/alembic/env.py`, `backend/alembic/versions/0002_candidate_and_resume_schema.py`, `backend/tests/integration/test_phase1_migrations.py`
+- **Expected Output:** Idempotent `0002_candidate_and_resume_schema.py` creating all 14 Phase 1 tables (total 19 tables across `0001`+`0002`).
+- **Acceptance Criteria:** `alembic upgrade head`, `downgrade 0001_initial_core_schema`, `upgrade head`, and `alembic check` succeed cleanly on PG 18 `careerpilot_test`; `uq_resumes_single_active_master`, `ck_*_verified_at`, and `uq_candidate_profiles_single_active` enforced at DB level.
+- **Tests Required:** Alembic `0002` round-trip (`upgrade` -> `check` -> `downgrade 0001` -> `upgrade`), constraint `IntegrityError` tests (`is_verified=True` without `verified_at`, duplicate active master resume, duplicate active profile), and `qa-engineer` `STEP G` verification.
+- **Status:** `PLANNED`
+
+### Task `P1-03`: Candidate Profile Management & Verification API (`/api/v1/candidate`)
+- **Objective:** Implement complete protected CRUD, editable initial Medicaps profile seeding, and explicit human verification workflow for all candidate sections.
+- **Description:** Implement `backend/app/modules/candidate/{schemas,repository,service,router}.py` and register router in `backend/app/main.py`. Support all endpoints in `API_DESIGN.md` §4.1 (`GET/PUT /profile`, `GET/PUT /preferences`, CRUD `/availability`, `/skills`, `/projects`, `/education`, `/experience`, `/certifications`, `/achievements`, and `POST /{section}/{item_id}/verify`), all guarded by `Depends(require_auth)`. Validate `github_url`, `portfolio_url`, `linkedin_url`, `repo_url`, `live_url`, and `credential_url` via `validate_http_url()`. Compute profile `completeness_score` from verified records, keep extracted/imported records `is_verified=False` until explicit verification, and record mutations in `audit_logs`.
+- **Dependencies:** `P1-02` (runs in parallel with `P1-04` on isolated worktree)
+- **Responsible Agent:** `backend-engineer` (verified by `qa-engineer`, audited by `security-reviewer`)
+- **Files Allowed to Change:** `backend/app/modules/candidate/{__init__,schemas,repository,service,router}.py`, `backend/app/main.py`, `backend/tests/unit/test_candidate_service.py`, `backend/tests/integration/test_candidate_api.py`
+- **Expected Output:** Full protected `/api/v1/candidate` CRUD + verification API passing unit and PG 18 integration tests.
+- **Acceptance Criteria:** Unauthenticated requests return `401`; unsafe URLs return `422`; all initial fields are editable; creating/staging items never auto-sets `is_verified=True`; verification populates `verified_at` and writes `audit_logs`.
+- **Tests Required:** Unit tests for skill normalization, completeness scoring, and URL validation; API integration tests for `401`/CRUD/explicit `verify` transitions/audit entries; `qa-engineer` `STEP G`.
+- **Status:** `PLANNED`
+
+### Task `P1-04`: Secure Private Resume Storage, Upload & Version Management (`/api/v1/resumes`)
+- **Objective:** Implement private resume upload, magic-byte + size validation, SHA-256 hashing, master-resume protection, version management, and authenticated downloads.
+- **Description:** Implement `backend/app/modules/resume/{storage,schemas,repository,service,router}.py` and register router in `backend/app/main.py` (all routes protected by `Depends(require_auth)`). Enforce `10 MB` upload size limit, MIME allowlist (`application/pdf`, DOCX), and actual file magic-byte/structure verification (`%PDF-` header for PDF; `PK\x03\x04` ZIP containing `word/document.xml` for DOCX). Persist files privately under `STORAGE_ROOT/resumes/<candidate_id>/<uuid>.<ext>` using `resolve_safe_storage_path()` (never exposed statically). Auto-assign `is_master=True` only when no active master exists; subsequent uploads default `is_master=False` (never auto-overwriting master). Implement `POST /resumes/{id}/set-master` (transactional swap archiving prior master with `archived_at` while keeping file preserved), `DELETE /resumes/{id}` (soft-delete, returning `409` on active master), and `GET /resumes/{id}/download` (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`).
+- **Dependencies:** `P1-02` (runs in parallel with `P1-03` on isolated worktree)
+- **Responsible Agent:** `backend-engineer` (verified by `qa-engineer`, audited by `security-reviewer`)
+- **Files Allowed to Change:** `backend/app/modules/resume/{__init__,storage,schemas,repository,service,router}.py`, `backend/app/main.py`, `backend/tests/unit/test_resume_storage.py`, `backend/tests/integration/test_resume_upload_and_versions.py`
+- **Expected Output:** Secure private upload, versioning, and authenticated download endpoints under `/api/v1/resumes`.
+- **Acceptance Criteria:** Rejects >10 MB, spoofed MIME/magic bytes, and path-traversal filenames; preserves original files and active master resume across subsequent uploads; `DELETE` on active master returns `409`; unauthenticated access returns `401`.
+- **Tests Required:** Storage traversal & magic-byte spoof unit tests; integration tests for upload, duplicate SHA-256 handling, `set-master` atomic swap, `409` master-delete guard, and `GET /resumes/{id}/download` streaming + headers; `qa-engineer` `STEP G`.
+- **Status:** `PLANNED`
+
+### Task `P1-05`: Deterministic PDF/DOCX Extraction, Optional AI Assist & Staged Profile Import
+- **Objective:** Extract text, structured sections, skills, and candidate items deterministically from PDF/DOCX resumes, add consent-gated optional AI enrichment, and stage unverified imports into candidate tables.
+- **Description:** Implement `backend/app/modules/resume/{extractor,ai_extractor,skill_taxonomy}.py` (`ai-engineer`), wire parsing & `POST /api/v1/candidate/profile/import-resume/{resume_id}` into `resume/service.py` and `candidate/service.py`. Use `pypdf` and `python-docx` (paragraphs + tables) for deterministic offline parsing into `resume_sections`, `resume_skills`, and `resumes.parsed_payload`. Add optional AI enrichment (`Ollama` local or `Gemini` only when `GEMINI_ENABLED=true` AND `system_settings.ai_provider_config.external_ai_consent == true`) via strict Pydantic JSON schemas grounded against `parsed_text`, automatically falling back to deterministic extraction on unavailable/timeout/ungrounded outputs. Ensure `import-resume/{resume_id}` stages items with `is_verified=False`, `verified_at=None`, `source_resume_id=resume_id` and **never** alters existing `is_verified=True` records.
+- **Dependencies:** `P1-03`, `P1-04`
+- **Responsible Agent:** `ai-engineer` (coordinating with `backend-engineer`; verified by `qa-engineer` & `security-reviewer`)
+- **Files Allowed to Change:** `backend/app/modules/resume/{extractor,ai_extractor,skill_taxonomy,service}.py`, `backend/app/modules/candidate/service.py`, `backend/tests/fixtures/*`, `backend/tests/unit/test_resume_extractor.py`, `backend/tests/integration/test_resume_extraction_and_import.py`
+- **Expected Output:** Deterministic PDF/DOCX extractor, consent-gated AI adapter with mocked LLM tests, and safe unverified profile staging endpoint.
+- **Acceptance Criteria:** Full extraction & import passes offline with `OLLAMA_ENABLED=false` & `GEMINI_ENABLED=false`; Gemini call is blocked unless `external_ai_consent=true`; staged items always start `is_verified=False`; verified candidate records are untouched; zero invented items.
+- **Tests Required:** Deterministic fixture PDF & DOCX parsing tests (incl. corrupted file `FAILED` status sanitization), mocked Ollama/Gemini enrichment + fallback + consent-block tests, ungrounded-item rejection tests, and `import-resume` non-overwrite integration tests; `qa-engineer` `STEP G`.
+- **Status:** `PLANNED`
+
+### Task `P1-06`: Candidate Profile, Verification Queue & Auth UI (`/profile`)
+- **Objective:** Implement single-user login/session UX and the full editable Candidate Profile & Verification Queue UI on `/profile`.
+- **Description:** Build `frontend/src/components/auth/` (Login/Unlock form + session hook `use-auth.ts` integrating with `AppShell` `401` state, `/api/v1/auth/login`, `/logout`, `/session`), `frontend/src/hooks/use-candidate.ts`, `frontend/src/components/candidate/` (`ProfileOverviewForm`, `PreferencesAvailabilityForm`, `CandidateSectionCard` for Education, Skills, Projects, Experience, Certifications, Achievements), and `frontend/src/pages/CandidateProfilePage.tsx`. Clearly separate **`Verified`** records from **`Pending Verification (Extracted)`** items with explicit **Verify**, **Edit & Verify**, and **Remove** actions, and validate all external URLs (`sanitizeExternalUrl`).
+- **Dependencies:** `P1-03` (runs in parallel with `P1-05` after `/api/v1/candidate` contract/endpoints are merged)
+- **Responsible Agent:** `frontend-engineer` (verified by `qa-engineer`)
+- **Files Allowed to Change:** `frontend/src/pages/CandidateProfilePage.tsx`, `frontend/src/components/candidate/**/*`, `frontend/src/components/auth/**/*`, `frontend/src/hooks/{use-auth,use-candidate}.ts`, `frontend/src/lib/api-client.ts`, `frontend/src/pages/routes.tsx`, `frontend/src/components/layout/AppShell.tsx`, `frontend/tests/candidate-profile.test.tsx`
+- **Expected Output:** Interactive `/profile` workspace and auth flow in Calm Tech React 18 UI.
+- **Acceptance Criteria:** `npm run typecheck`, `lint`, `test`, and `build` pass; unauthenticated access prompts login cleanly; Medicaps initial fields are editable; extracted items visually indicate unverified status until explicitly verified by user action.
+- **Tests Required:** Vitest + RTL tests covering auth login/logout flow, profile/preferences editing, section CRUD, and unverified-to-verified UI transition; `qa-engineer` `STEP G`.
+- **Status:** `PLANNED`
+
+### Task `P1-07`: Resume Upload, Version Manager & Extraction Preview UI (`/resume-studio` Phase 1)
+- **Objective:** Implement the Phase 1 Resume Upload, Version List, Master Switch Confirmation, Authenticated Download, and Staged Import UI on `/resume-studio`.
+- **Description:** Build `frontend/src/hooks/use-resumes.ts`, `frontend/src/components/resumes/` (`ResumeUploadDropzone`, `ResumeVersionList`, `ResumeExtractionPreview`, `SetMasterConfirmModal`), and `frontend/src/pages/ResumeStudioPage.tsx` (Phase 1 scope; Phase 4 adds tailoring/DOCX-PDF generation). Enforce `.pdf`/`.docx` + `<= 10 MB` pre-checks, display RFC 7807 validation messages, stream downloads via authenticated `fetch` -> `Blob`, guard master replacement behind an explicit confirmation modal, disable delete on active master, and let the user trigger **"Stage Extracted Items to Profile (Unverified)"** linking to `/profile`.
+- **Dependencies:** `P1-04`, `P1-05`, `P1-06`
+- **Responsible Agent:** `frontend-engineer` (verified by `qa-engineer`)
+- **Files Allowed to Change:** `frontend/src/pages/ResumeStudioPage.tsx`, `frontend/src/components/resumes/**/*`, `frontend/src/hooks/use-resumes.ts`, `frontend/src/pages/routes.tsx`, `frontend/tests/resume-studio.test.tsx`
+- **Expected Output:** Complete Phase 1 `/resume-studio` UI connected to `/api/v1/resumes` and `/api/v1/candidate/profile/import-resume/{id}`.
+- **Acceptance Criteria:** `typecheck`, `lint`, `test`, and `build` pass; master badge and non-deletable master guard enforced in UI; `Blob` download uses auth credentials; staged import clearly communicates unverified status.
+- **Tests Required:** Vitest + RTL tests covering file validation, version rendering, `Set as Master` confirmation dialog, master delete disabled state, extraction preview, and staged import action; `qa-engineer` `STEP G`.
+- **Status:** `PLANNED`
+
+### Task `P1-08`: Phase 1 Integrated Verification, Security Audit, OpenAPI Sync & Gate
+- **Objective:** Execute full Phase 1 end-to-end verification across PostgreSQL 18, FastAPI, React 18 frontend, CI, QA, and Security before Phase 1 closeout.
+- **Description:** Run complete backend (`ruff`, `ruff --select S`, `mypy`, `alembic upgrade/check/downgrade/upgrade` on `0002`, `pytest --cov=app`) and frontend (`typecheck`, `lint`, `vitest`, `vite build`) suites, plus live full-stack verification (PostgreSQL 18 + FastAPI + built frontend: login -> edit profile -> upload PDF & DOCX -> verify master preserved -> deterministic extract -> stage unverified items -> verify on `/profile` -> authenticated download). `security-reviewer` conducts Phase 1 audit (upload magic bytes, traversal containment, private download headers, external-AI consent enforcement, zero unverified-to-verified bleed). Re-export `docs/API_DOCUMENTATION.md` and update `TEST_REPORT.md`, `SECURITY.md`, `DEFECT_LOG.md`, `IMPLEMENTATION_STATUS.md`, `CURRENT_PHASE.md`, and `TASK_BOARD.md`. Push to `origin/main` and confirm GitHub Actions CI passes.
+- **Dependencies:** `P1-02`, `P1-03`, `P1-04`, `P1-05`, `P1-06`, `P1-07`
+- **Responsible Agent:** `qa-engineer`, `security-reviewer`, `devops-engineer` (+ Coordinator final gate)
+- **Files Allowed to Change:** `backend/tests/**/*`, `frontend/tests/**/*`, `.github/workflows/ci.yml` (if needed), `docs/API_DOCUMENTATION.md`, `docs/TEST_REPORT.md`, `docs/SECURITY.md`, `docs/DEFECT_LOG.md`, `docs/IMPLEMENTATION_STATUS.md`, `docs/CURRENT_PHASE.md`, `docs/TASK_BOARD.md`
+- **Expected Output:** Integrated, QA/Security-approved Phase 1 milestone with green local & GitHub Actions CI runs.
+- **Acceptance Criteria:** Zero critical/high defects; `0002` Alembic round-trip + drift check green on PG 18; `pip-audit`/`npm audit` clean; live E2E Phase 1 workflow verified; `origin/main` synchronized with green CI.
+- **Tests Required:** Full `pytest --cov=app`, Alembic `0002` round-trip + `check`, `npm run typecheck && lint && test && build`, live PG 18 + FastAPI E2E probe, security dependency/static scans, and CI run verification.
+- **Status:** `PLANNED`
+
+---
+
+## 5. Phase 1 Parallelism & Dependency Graph
+
+```text
+P1-01 (Contracts + pypdf/python-docx/python-multipart lock)
+  └──► P1-02 (Models + Alembic 0002: 14 Candidate/Resume Tables)
+         ├──► P1-03 (Candidate CRUD & Verification API) ──┬──► P1-05 (PDF/DOCX + Optional AI Extract + Import) ──┐
+         │                                                └──► P1-06 (Frontend /profile & Auth UI) ────────────────┼──► P1-07 (Frontend /resume-studio UI) ──► P1-08 (Phase 1 QA & Security Gate)
+         └──► P1-04 (Secure Upload, Versioning & Download) ────────────────────────────────────────────────────────┘
+```
+
+- **Parallel Window 1:** `P1-03` (Candidate API) and `P1-04` (Resume Storage/Upload API) on isolated branches/worktrees once `P1-02` merges.
+- **Parallel Window 2:** `P1-05` (`ai-engineer` + `backend-engineer` Extraction/Import) and `P1-06` (`frontend-engineer` `/profile` & Auth UI) on isolated worktrees once `P1-03` & `P1-04` pass `STEP G`.
+- **Sequential Closeout:** `P1-07` (`/resume-studio` UI) -> `P1-08` (Integrated QA, Security, OpenAPI & CI Gate).
