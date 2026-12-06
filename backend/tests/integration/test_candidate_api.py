@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
 import os
-import sys
 import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -20,7 +18,6 @@ from app.core.config import Settings, extract_database_name, normalize_postgres_
 from app.core.security import create_session_token
 from app.main import create_app
 from app.modules.audit.models import AuditLog
-from app.modules.candidate import router as candidate_router
 from app.modules.candidate.models import (
     AchievementCategory,
     CandidateAchievement,
@@ -66,19 +63,11 @@ def _truncate_candidate_tables(db_url: str) -> None:
         engine.dispose()
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    """Use SelectorEventLoop on Windows so psycopg async pool works under pytest-asyncio."""
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.get_event_loop_policy()
-
-
 @pytest.fixture
 async def candidate_env(
     test_settings: Settings,
 ) -> AsyncIterator[tuple[httpx.AsyncClient, Settings, str]]:
-    """Provide isolated PG 18 DB + FastAPI client with `/api/v1/candidate` registered."""
+    """Provide isolated PG 18 DB + FastAPI client from `create_app()`."""
     db_url = _get_test_db_url(test_settings)
     cfg = _make_alembic_config(db_url)
     command.upgrade(cfg, "head")
@@ -88,7 +77,6 @@ async def candidate_env(
         update={"database_url": db_url, "test_database_url": db_url}
     )
     application = create_app(runtime_settings)
-    application.include_router(candidate_router, prefix="/api/v1")
 
     transport = httpx.ASGITransport(app=application)
     try:

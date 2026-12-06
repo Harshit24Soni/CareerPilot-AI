@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import io
 import logging
 import os
-import sys
 import uuid
 import zipfile
 from collections.abc import AsyncIterator, Iterator
@@ -33,7 +31,6 @@ from app.modules.candidate.models import (
     CandidateProfile,
     CandidateSkill,
 )
-from app.modules.resume import resume_router
 from app.modules.resume.models import (
     MAX_RESUME_FILE_SIZE_BYTES,
     GeneratedDocType,
@@ -135,14 +132,6 @@ def _auth_headers(settings: Settings) -> dict[str, str]:
     return {"Authorization": f"Bearer {settings.api_auth_token.get_secret_value()}"}
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    """Use SelectorEventLoop on Windows so psycopg async pool works under pytest-asyncio."""
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.get_event_loop_policy()
-
-
 @pytest.fixture(scope="module")
 def migrated_db_url() -> str:
     raw = os.environ.get(
@@ -178,7 +167,7 @@ async def resume_client(
     migrated_db_url: str,
     db_engine: Engine,
 ) -> AsyncIterator[httpx.AsyncClient]:
-    """Build test ASGI client mounting `resume_router` without editing `app/main.py`."""
+    """Build test ASGI client from production `create_app()`."""
     _ = db_engine
     scoped_settings = test_settings.model_copy(
         update={
@@ -187,7 +176,6 @@ async def resume_client(
         }
     )
     application = create_app(scoped_settings)
-    application.include_router(resume_router, prefix="/api/v1")
     transport = httpx.ASGITransport(app=application)
     async with (
         application.router.lifespan_context(application),

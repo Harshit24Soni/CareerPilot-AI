@@ -113,3 +113,22 @@
 - **`uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):**
   `TOTAL 1164 81 93%` — **`44 passed in 30.20s`** (`0` failed, `0` skipped; includes `test_0003_downgrade_fails_closed_on_populated_nulls_without_data_loss` verifying `NonLosslessDowngradeError` preserves `email=NULL`, `active_backlogs=NULL`, and `expected_graduation_month=6`/`year=2027` at `0003`, and `test_0003_downgrade_protects_expected_graduation_precision_when_email_and_backlogs_set`).
 - **Independent Reviews:** `qa-engineer` -> `PASS`; `security-reviewer` -> `SECURITY APPROVED`.
+
+
+### 11. `P1-03` & `P1-04` — Parallel Branch & Integrated PostgreSQL 18 Verification (`main`)
+- **Isolated Branch PG 18 Runs (Prior to Merge):**
+  - `feat/P1-03-candidate-api` (`e89417d`): `ruff check`, `ruff check --select S` (`All checks passed!`), `mypy app` (`38 source files`, `0` issues), `pytest tests/unit/test_candidate_service.py tests/integration/test_candidate_api.py -v` -> **`65 passed in 16.44s`** (`0` failed, `0` skipped).
+  - `feat/P1-04-resume-ingestion` (`7e09126`): `ruff check`, `ruff check --select S` (`All checks passed!`), `mypy app` (`39 source files`, `0` issues), `pytest tests/unit/test_resume_storage.py tests/integration/test_resume_upload_and_versions.py -v` -> **`14 passed in 18.93s`** (`0` failed, `0` skipped).
+- **Integrated `main` Verification (After Merging Both Branches + Wiring `app/main.py` + `tests/conftest.py`):**
+  - `uv run --no-sync ruff check app tests alembic`: `All checks passed!`
+  - `uv run --no-sync ruff check --select S app tests alembic`: `All checks passed!`
+  - `uv run --no-sync mypy app`: `Success: no issues found in 43 source files`
+  - `uv run --no-sync alembic upgrade head` + `uv run --no-sync alembic check`: `No new upgrade operations detected.`
+  - `uv run --no-sync pytest --cov=app -v` (`careerpilot_test` PostgreSQL 18.7):
+    `TOTAL 2937 407 86%` — **`123 passed in 91.38s`** (`0` failed, `0` skipped).
+  - OpenAPI Export: [API_DOCUMENTATION.md](API_DOCUMENTATION.md) regenerated from `app.main.app.openapi()` (`34` paths).
+- **Frontend Regression (`frontend/`):**
+  - `npm run typecheck` (`tsc --noEmit`): `exit 0`
+  - `npm run lint` (`eslint .`): `exit 0`
+  - `npm test` (`vitest run`): `Test Files 6 passed (6)`, `Tests 30 passed (30)` (`0` skipped)
+  - `npm run build` (`vite build`): `✓ built in 29.77s` (`dist/assets/index-FmRBALpv.js 259.38 kB`).

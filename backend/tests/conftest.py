@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import socket
+import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -30,6 +32,14 @@ def pytest_configure(config: pytest.Config) -> None:
         "postgresql+psycopg://careerpilot:careerpilot_dev_password@localhost:5433/careerpilot_test",
     )
     _validate_test_db_name(raw_test_db)
+
+
+@pytest.fixture(scope="session")
+def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
+    """Use SelectorEventLoop on Windows so psycopg async connections run cleanly in pytest."""
+    if sys.platform == "win32":
+        return asyncio.WindowsSelectorEventLoopPolicy()
+    return asyncio.get_event_loop_policy()
 
 
 @pytest.fixture(autouse=True)

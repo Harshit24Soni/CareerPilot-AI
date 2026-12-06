@@ -1,8 +1,8 @@
 # CAREERPILOT AI — SECURITY & PRIVACY BASELINE
 
 **Owner:** `security-reviewer`  
-**Last Updated:** 2026-11-30  
-**Phase 0 Security Status:** **SECURITY APPROVED** (`0` unresolved Critical or High vulnerabilities)
+**Last Updated:** 2026-12-06  
+**Verified Security Status (`Phase 0` + `P1-01`–`P1-04`):** **SECURITY APPROVED** (`0` unresolved Critical or High vulnerabilities)
 
 ---
 
@@ -15,7 +15,15 @@
 
 ### 2. Authentication, Session & Transport Security
 - **Single-User Auth (`backend/app/core/security.py`, `auth_router.py`):** Implements constant-time (`hmac.compare_digest`) `Authorization: Bearer <token>` verification and HMAC-SHA256 signed `cp_session` cookies (`HttpOnly=True`, `SameSite="lax"`, `Path="/"`, `Secure=True` in `production`, `cp_` prefix & TTL validated).
-- **Implemented Protected Endpoint:** `GET /api/v1/settings` (`backend/app/core/settings_router.py`) enforces `Depends(require_auth)` (`401` RFC 7807 + `WWW-Authenticate: Bearer`).
+- **Implemented Protected Endpoints:**
+  - `GET /api/v1/settings` (`backend/app/core/settings_router.py`) enforces `Depends(require_auth)` (`401` RFC 7807 + `WWW-Authenticate: Bearer`).
+  - `/api/v1/candidate/*` (`backend/app/modules/candidate/router.py`) and `/api/v1/resumes/*` (`backend/app/modules/resume/router.py`) enforce `Depends(require_auth)` (`401`) AND `principal.actor == ACTOR_CANDIDATE` (`403` RBAC), strictly scoping all reads/writes to the active owned `candidate_id` (`404` for unowned IDs).
+- **Implemented Candidate Provenance & Verification Integrity (`P1-02`/`P1-03`):**
+  - Request DTOs (`extra="forbid"`) reject mass assignment of `is_verified`, `verified_at`, `origin`, or `source_resume_id`; unknown fields remain `NULL`.
+  - Editing verified fields resets `is_verified=False, verified_at=None` cleanly; `AuditLog` snapshots mask `email`/`phone` (`"[REDACTED]"`).
+- **Implemented Private Resume Storage, ZIP-Bomb/Encryption Protection & Lifecycle (`P1-04`):**
+  - `storage.py` enforces bounded `10 MiB` streaming (`413`), `0`-byte rejection (`422`), extension/MIME/`%PDF-`/`PK\x03\x04`/OLE2 magic-byte checks, encrypted PDF (`PdfReader.is_encrypted`) rejection, DOCX ZIP-bomb & Zip-Slip guards (`<= 250` entries, `<= 10 MiB`/entry & `<= 25 MiB` total actual decompressed bytes, `<= 100:1` ratio above `1 MiB`, no `..`/symlink entries, `[Content_Types].xml` + `word/document.xml`), and sanitized `422` errors.
+  - Private UUID4 persistence (`resumes/<candidate_id>/<uuid4><ext>`) via `resolve_safe_storage_path()` outside static mounts, `file_path` omitted from API DTOs, downloads guarded with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store`, zero PII/content logging, `upload` always `is_master=False`, explicit `set-master` confirmation, `409` on deleting active master, and unreferenced physical purge (`file_purged_at`) preserving soft-deleted DB provenance rows.
 - **CORS & Chrome PNA:** Wildcard `*` in `ALLOWED_ORIGINS` is forbidden; `Access-Control-Allow-Private-Network: true` is returned only when `Origin` is in `ALLOWED_ORIGINS`. Swagger `/docs` and `/redoc` are disabled in `production`.
 
 ### 3. Implemented Input, Sanitization & Error Helpers
@@ -35,12 +43,8 @@
 
 The following controls are locked in `docs/DATABASE_SCHEMA.md` and `docs/API_DESIGN.md` and will be implemented and independently audited in their respective phases:
 
-- **Phase 1 (Candidate Profile & Resume Ingestion — Reconciled in `P1-01` / `ADR-008`):**
-  - Protected `/api/v1/candidate/*` and `/api/v1/resumes/*` route enforcement (`Depends(require_auth)`).
-  - Resume upload validation (`10 MiB` / `10,485,760`-byte bounded streaming cap, MIME + PDF/DOCX magic-byte verification, DOCX ZIP-bomb bounds: `<= 250` entries, `<= 25 MiB` total decompressed size, `<= 10 MiB` per entry, `<= 100:1` compression ratio), plus clean `422` / `FAILED` rejection of encrypted/password-protected PDFs (`is_encrypted`), OLE2 encrypted Office files (`\xD0\xCF\x11\xE0`), and malformed archives without leaking stack traces or document contents.
-  - Private `STORAGE_ROOT` persistence using server-generated UUID filenames (`resumes/<candidate_id>/<uuid4>.<ext>`, never trusting `original_filename` as a path) via `resolve_safe_storage_path()`, zero static/public mounts, authenticated download headers (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store`), and zero logging of raw bytes, `parsed_text`, `parsed_payload`, or candidate PII.
-  - Master resume immutability & explicit confirmation: uploads always create `is_master=False`; designating even the initial master resume (or replacing an active master) requires explicit `POST /resumes/{id}/set-master` confirmation (`confirm_master_designation: true`) and `uq_resumes_single_active_master`. Deleting an active master returns `409 Conflict`; deleting a non-master soft-deletes the row, purges unreferenced physical bytes (`file_purged_at`), and keeps `source_resume_id` provenance and `audit_logs` intact.
-  - Strict candidate provenance (`origin`: `SYSTEM_SEEDED` | `USER_ENTERED` | `RESUME_EXTRACTED` | `AI_SUGGESTED`) & verification separation: initial seeded values and resume-imported items start `is_verified=False`, resume import never overwrites `is_verified=True` records, and Gemini extraction requires `GEMINI_ENABLED=true` + `external_ai_consent=true` + explicit per-request `allow_external_ai=true`.
+- **Phase 1 Remaining (Extraction, AI Consent & UI — `P1-05`–`P1-08`):**
+  - Gemini enrichment external-AI 3-gate consent (`GEMINI_ENABLED=true` + `external_ai_consent=true` + `allow_external_ai=true`), strict grounding of `import-resume/{resume_id}` against `parsed_text`, never overwriting `is_verified=True` candidate records, and frontend UI verification/download handling (`/profile`, `/resume-studio`).
 - **Phases 2–3 (Discovery, Eligibility, Matching & PPO):**
   - Server-side HTML sanitization (`description_html_sanitized`) and prompt-injection isolation for untrusted scraped job postings, SSRF-safe shared HTTP client, and `ai_analysis_runs` free-tier quota caps.
 - **Phases 4–6 (Applications, Approval Gate & Audit):**

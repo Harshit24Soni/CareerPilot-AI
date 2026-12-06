@@ -1,6 +1,6 @@
 # CAREERPILOT AI — PERSISTENT TASK BOARD
 
-**Current Phase:** Phase 1 `IN_PROGRESS` — `P1-02` Completed; Paused at Acceptance Gate Before `P1-03` / `P1-04`  
+**Current Phase:** Phase 1 `IN_PROGRESS` — `P1-03` & `P1-04` Integrated & Verified; Paused Prior to `P1-05`  
 **Coordinator:** Lead Orchestrator (CTO)  
 **Active Specialists (Phase 1):** `backend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` inactive until Phase 2)*  
 **Status Legend:** `PLANNED` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTING` | `FAILED` | `COMPLETED`
@@ -165,7 +165,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Full protected `/api/v1/candidate` CRUD + verification API passing unit and PG 18 integration tests.
 - **Acceptance Criteria:** Unauthenticated requests return `401`; unsafe URLs return `422`; all initial fields are editable and `is_verified=False`; creating/staging items never auto-sets `is_verified=True`; verification populates `verified_at` and writes `audit_logs`.
 - **Tests Required:** Unit tests for skill normalization, completeness scoring, provenance reset on edit, and URL validation; API integration tests for `401`/`403`/CRUD/explicit `verify`+`unverify` transitions/`candidate_achievements`/audit entries; `qa-engineer` `STEP G`.
-- **Status:** `IN_PROGRESS` *(Parallel isolated workstream w/ `P1-04`)*
+- **Status:** `COMPLETED` *(Branch `feat/P1-03-candidate-api` merged into `main`)*
 
 ### Task `P1-04`: Secure Private Resume Storage, Upload & Version Management (`/api/v1/resumes`)
 - **Objective:** Implement hardened private resume upload (with ZIP-bomb & encryption guards), SHA-256 hashing, explicit-confirmation master designation, safe non-master deletion retention, and authenticated downloads.
@@ -176,7 +176,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Hardened private upload, versioning, explicit master designation, safe retention, and authenticated download endpoints under `/api/v1/resumes`.
 - **Acceptance Criteria:** Rejects >10 MiB (`413`), ZIP bombs (`422`), encrypted PDF/DOCX (`422`), spoofed MIME/magic bytes (`422`), and traversal filenames; preserves active master and original files; `set-master` requires explicit confirmation even for the first master; `DELETE` on active master returns `409`; zero content/PII in logs; unauthenticated access returns `401`.
 - **Tests Required:** Storage traversal, ZIP-bomb mock, encrypted PDF/DOCX, and magic-byte spoof unit tests; integration tests for upload (`is_master=False`), deterministic baseline section persistence, explicit `set-master` atomic swap, `archive`, `409` master-delete guard, non-master physical purge retention, and `GET /resumes/{id}/download` streaming + headers; `qa-engineer` `STEP G`.
-- **Status:** `IN_PROGRESS` *(Parallel isolated workstream w/ `P1-03`)*
+- **Status:** `COMPLETED` *(Branch `feat/P1-04-resume-ingestion` merged into `main`)*
 
 ### Task `P1-05`: Deterministic PDF/DOCX Extraction, Optional AI Assist & Staged Profile Import
 - **Objective:** Extract text, structured sections, skills, and candidate items deterministically from PDF/DOCX resumes, add consent-gated optional AI enrichment (`POST /resumes/{id}/extract`), and stage unverified imports (including `achievements`) into candidate tables.
@@ -187,7 +187,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Deterministic PDF/DOCX extractor, consent-gated AI adapter with mocked LLM tests, and safe unverified profile staging endpoint.
 - **Acceptance Criteria:** Full extraction & import passes offline with `OLLAMA_ENABLED=false` & `GEMINI_ENABLED=false`; Gemini call is blocked unless all 3 consent checks pass; staged items always start `is_verified=False`; verified candidate records are untouched; zero invented items; malformed/encrypted files safely record sanitized `parse_status='FAILED'` without raw content logs.
 - **Tests Required:** Deterministic fixture PDF & DOCX parsing tests (incl. corrupted/encrypted file sanitized `FAILED` status), mocked Ollama/Gemini enrichment + fallback + 3-gate consent tests, ungrounded-item rejection tests, and `import-resume` non-overwrite integration tests (including `achievements`); `qa-engineer` `STEP G`.
-- **Status:** `PLANNED`
+- **Status:** `READY` *(Awaiting PO Acceptance of `P1-03` / `P1-04`)*
 
 ### Task `P1-06`: Candidate Profile, Verification Queue & Auth UI (`/profile`)
 - **Objective:** Implement single-user login/session UX and the full editable Candidate Profile & Verification Queue UI on `/profile`.

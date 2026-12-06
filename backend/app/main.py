@@ -15,6 +15,8 @@ from app.core.health_router import router as health_router
 from app.core.logging import configure_logging, get_logger
 from app.core.security import configure_cors_and_security_middleware
 from app.core.settings_router import router as settings_router
+from app.modules.candidate.router import router as candidate_router
+from app.modules.resume.router import router as resume_router
 
 _logger = get_logger("main")
 
@@ -57,6 +59,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(health_router)
     api_v1.include_router(auth_router)
     api_v1.include_router(settings_router)
+    api_v1.include_router(candidate_router)
+    api_v1.include_router(resume_router)
     application.include_router(api_v1)
 
     return application
