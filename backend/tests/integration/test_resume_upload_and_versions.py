@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import io
 import logging
 import os
+import sys
 import uuid
 import zipfile
 from collections.abc import AsyncIterator, Iterator
@@ -131,6 +133,14 @@ def _make_docx_bytes(paragraphs: list[str], table_rows: list[list[str]] | None =
 
 def _auth_headers(settings: Settings) -> dict[str, str]:
     return {"Authorization": f"Bearer {settings.api_auth_token.get_secret_value()}"}
+
+
+@pytest.fixture(scope="session")
+def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
+    """Use SelectorEventLoop on Windows so psycopg async pool works under pytest-asyncio."""
+    if sys.platform == "win32":
+        return asyncio.WindowsSelectorEventLoopPolicy()
+    return asyncio.get_event_loop_policy()
 
 
 @pytest.fixture(scope="module")
