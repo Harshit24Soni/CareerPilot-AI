@@ -1,6 +1,6 @@
 # CAREERPILOT AI — PERSISTENT TASK BOARD
 
-**Current Phase:** Phase 1 `IN_PROGRESS` — `P1-03` & `P1-04` Integrated & Verified; Paused Prior to `P1-05`  
+**Current Phase:** Phase 1 `IN_PROGRESS` — `P1-03` & `P1-04` Formally Accepted (`5cc5338`, CI `47623109917`); Awaiting Explicit Authorization for `P1-05` / `P1-06`  
 **Coordinator:** Lead Orchestrator (CTO)  
 **Active Specialists (Phase 1):** `backend-engineer`, `qa-engineer`, `security-reviewer` *(keep `discovery-engineer` inactive until Phase 2)*  
 **Status Legend:** `PLANNED` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTING` | `FAILED` | `COMPLETED`
@@ -12,10 +12,10 @@
 | Phase | Milestone Name | Scope Summary | Gate Status |
 | :--- | :--- | :--- | :--- |
 | **Phase 0** | Foundation, Repo, DB & Config | Git init + baseline commit (`main`), `uv`/Python 3.11.3 + Node 22/React 18 skeletons, Docker `postgres:18-alpine` (local PG 18 fallback), core Alembic `0001` migration (5 core tables), CI, health checks, core docs | `COMPLETED` |
-| **Phase 1** | Candidate Profile & Resume Ingestion | Alembic `0002`+`0003` (9 candidate + 6 resume = 15 tables), Candidate CRUD + `origin` provenance + verification workflow, hardened deterministic PDF/DOCX + optional AI extraction, explicit-confirm master resume store, Profile & Upload UI (`P1-01`–`P1-08`) | `IN_PROGRESS` (`P1-02` Gate Revision Verified) |
+| **Phase 1** | Candidate Profile & Resume Ingestion | Alembic `0002`+`0003` (9 candidate + 6 resume = 15 tables), Candidate CRUD + `origin` provenance + verification workflow, hardened deterministic PDF/DOCX + optional AI extraction, explicit-confirm master resume store, Profile & Upload UI (`P1-01`–`P1-08`) | `IN_PROGRESS` (`P1-01`–`P1-04` Accepted) |
 | **Phase 2** | Discovery Engine & Company Registry | Alembic `0004` (companies/sources/jobs tables), 100–150 company YAML registry, `BaseSourceAdapter`, Greenhouse/Lever/Ashby/career-page/alert adapters, normalization, dedup/expiration, APScheduler + GHA, `SOURCE_INTEGRATION_GUIDE.md` | `PLANNED` |
 | **Phase 3** | Eligibility, AI Matching & PPO Intel | Alembic `0005` (`job_matches`, `ai_analysis_runs`), deterministic eligibility rules, 7-weight scoring, Ollama/ST/Gemini/deterministic fallback, PPO classifier, `AI_MATCHING_DESIGN.md` | `PLANNED` |
-| **Phase 4** | Resume Studio & Application Prep | Alembic `0006` (applications/approvals/contacts/follow-ups), ATS gap analysis, factual DOCX/PDF generator, Strategy Engine, Playwright form preparer, **Human Approval State Machine**, Playwright E2E harness, `APPLICATION_AUTOMATION.md` | `PLANNED` |
+| **Phase 4** | Resume Studio & Application Prep | Alembic `0006` (applications/approvals/contacts/follow-ups; extend `resume/repository.py` purge check to `application_documents`), ATS gap analysis, factual DOCX/PDF generator, Strategy Engine, Playwright form preparer, **Human Approval State Machine**, Playwright E2E harness, `APPLICATION_AUTOMATION.md` | `PLANNED` |
 | **Phase 5** | Frontend Dashboard & Analytics | Calm Tech 11-page React dashboard + DOMPurify XSS guard, Overview KPIs, Job comparison, Jan–Apr 2027 Opportunity Calendar, Tracker & DB Analytics | `PLANNED` |
 | **Phase 6** | Notifications, Hardening & Deployment | Dashboard + opt-in email alerts, security audit, Playwright E2E regression, Supabase/Vercel/Local deployment verification & final report | `PLANNED` |
 
@@ -165,7 +165,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Full protected `/api/v1/candidate` CRUD + verification API passing unit and PG 18 integration tests.
 - **Acceptance Criteria:** Unauthenticated requests return `401`; unsafe URLs return `422`; all initial fields are editable and `is_verified=False`; creating/staging items never auto-sets `is_verified=True`; verification populates `verified_at` and writes `audit_logs`.
 - **Tests Required:** Unit tests for skill normalization, completeness scoring, provenance reset on edit, and URL validation; API integration tests for `401`/`403`/CRUD/explicit `verify`+`unverify` transitions/`candidate_achievements`/audit entries; `qa-engineer` `STEP G`.
-- **Status:** `COMPLETED` *(Branch `feat/P1-03-candidate-api` merged into `main`)*
+- **Status:** `COMPLETED` *(Formally Accepted on `main` commit `5cc53383e7dcdae7700dc9d726747d2c4d1b55b0`; GitHub Actions CI run `47623109917` passed)*
 
 ### Task `P1-04`: Secure Private Resume Storage, Upload & Version Management (`/api/v1/resumes`)
 - **Objective:** Implement hardened private resume upload (with ZIP-bomb & encryption guards), SHA-256 hashing, explicit-confirmation master designation, safe non-master deletion retention, and authenticated downloads.
@@ -176,7 +176,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Hardened private upload, versioning, explicit master designation, safe retention, and authenticated download endpoints under `/api/v1/resumes`.
 - **Acceptance Criteria:** Rejects >10 MiB (`413`), ZIP bombs (`422`), encrypted PDF/DOCX (`422`), spoofed MIME/magic bytes (`422`), and traversal filenames; preserves active master and original files; `set-master` requires explicit confirmation even for the first master; `DELETE` on active master returns `409`; zero content/PII in logs; unauthenticated access returns `401`.
 - **Tests Required:** Storage traversal, ZIP-bomb mock, encrypted PDF/DOCX, and magic-byte spoof unit tests; integration tests for upload (`is_master=False`), deterministic baseline section persistence, explicit `set-master` atomic swap, `archive`, `409` master-delete guard, non-master physical purge retention, and `GET /resumes/{id}/download` streaming + headers; `qa-engineer` `STEP G`.
-- **Status:** `COMPLETED` *(Branch `feat/P1-04-resume-ingestion` merged into `main`)*
+- **Status:** `COMPLETED` *(Formally Accepted on `main` commit `5cc53383e7dcdae7700dc9d726747d2c4d1b55b0`; GitHub Actions CI run `47623109917` passed. Deferred Phase 4 requirement: extend purge-reference check in `resume/repository.py` to inspect `application_documents` before extending physical file purge logic.)*
 
 ### Task `P1-05`: Deterministic PDF/DOCX Extraction, Optional AI Assist & Staged Profile Import
 - **Objective:** Extract text, structured sections, skills, and candidate items deterministically from PDF/DOCX resumes, add consent-gated optional AI enrichment (`POST /resumes/{id}/extract`), and stage unverified imports (including `achievements`) into candidate tables.
@@ -187,7 +187,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Deterministic PDF/DOCX extractor, consent-gated AI adapter with mocked LLM tests, and safe unverified profile staging endpoint.
 - **Acceptance Criteria:** Full extraction & import passes offline with `OLLAMA_ENABLED=false` & `GEMINI_ENABLED=false`; Gemini call is blocked unless all 3 consent checks pass; staged items always start `is_verified=False`; verified candidate records are untouched; zero invented items; malformed/encrypted files safely record sanitized `parse_status='FAILED'` without raw content logs.
 - **Tests Required:** Deterministic fixture PDF & DOCX parsing tests (incl. corrupted/encrypted file sanitized `FAILED` status), mocked Ollama/Gemini enrichment + fallback + 3-gate consent tests, ungrounded-item rejection tests, and `import-resume` non-overwrite integration tests (including `achievements`); `qa-engineer` `STEP G`.
-- **Status:** `READY` *(Awaiting PO Acceptance of `P1-03` / `P1-04`)*
+- **Status:** `READY` *(Not started — Awaiting explicit Product Owner authorization)*
 
 ### Task `P1-06`: Candidate Profile, Verification Queue & Auth UI (`/profile`)
 - **Objective:** Implement single-user login/session UX and the full editable Candidate Profile & Verification Queue UI on `/profile`.
@@ -198,7 +198,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Interactive `/profile` workspace and auth flow in Calm Tech React 18 UI.
 - **Acceptance Criteria:** `npm run typecheck`, `lint`, `test`, and `build` pass; unauthenticated access prompts login cleanly; Medicaps initial fields show `System Seeded` / unverified until verified and remain editable; extracted items visually indicate `origin` and unverified status until explicitly verified by user action.
 - **Tests Required:** Vitest + RTL tests covering auth login/logout flow, profile/preferences editing, section CRUD (incl. Achievements), and unverified-to-verified UI transition; `qa-engineer` `STEP G`.
-- **Status:** `PLANNED`
+- **Status:** `PLANNED` *(Not started — Awaiting explicit Product Owner authorization)*
 
 ### Task `P1-07`: Resume Upload, Version Manager & Extraction Preview UI (`/resume-studio` Phase 1)
 - **Objective:** Implement the Phase 1 Resume Upload, Version List, Explicit Master Designation/Replacement Modal, Authenticated Download, and Staged Import UI on `/resume-studio`.
@@ -209,7 +209,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Complete Phase 1 `/resume-studio` UI connected to `/api/v1/resumes` and `/api/v1/candidate/profile/import-resume/{id}`.
 - **Acceptance Criteria:** `typecheck`, `lint`, `test`, and `build` pass; uploaded resumes start non-master; master badge and non-deletable master guard enforced in UI; `Blob` download uses auth credentials; staged import clearly communicates unverified status.
 - **Tests Required:** Vitest + RTL tests covering file validation, version rendering, `Set as Master` confirmation dialog (initial & replace), master delete disabled state, extraction preview, and staged import action; `qa-engineer` `STEP G`.
-- **Status:** `PLANNED`
+- **Status:** `PLANNED` *(Not started — Awaiting explicit Product Owner authorization)*
 
 ### Task `P1-08`: Phase 1 Integrated Verification, Security Audit, OpenAPI Sync & Gate
 - **Objective:** Execute full Phase 1 end-to-end verification across PostgreSQL 18, FastAPI, React 18 frontend, CI, QA, and Security before Phase 1 closeout.
@@ -220,7 +220,7 @@ P0-01 (Coordinator: Git Init + Baseline Commit on main + Governance Docs)
 - **Expected Output:** Integrated, QA/Security-approved Phase 1 milestone with green local & GitHub Actions CI runs.
 - **Acceptance Criteria:** Zero critical/high defects; `0002` Alembic round-trip + drift check green on PG 18; `pip-audit`/`npm audit` clean; live E2E Phase 1 workflow verified; `origin/main` synchronized with green CI.
 - **Tests Required:** Full `pytest --cov=app`, Alembic `0002` round-trip + `check`, `npm run typecheck && lint && test && build`, live PG 18 + FastAPI E2E probe, security dependency/static scans, and CI run verification.
-- **Status:** `PLANNED`
+- **Status:** `PLANNED` *(Not started — Awaiting explicit Product Owner authorization)*
 
 ---
 
