@@ -183,27 +183,28 @@ CareerPilot AI is a single-user platform supporting two interchangeable credenti
 
 ### 4.1 Candidate Module (`/api/v1/candidate`) *(All Protected)*
 
-> **Provenance & Verification Contract (`ADR-007` / `ADR-008`):**
+> **Provenance, RBAC & Verification Contract (`ADR-007` / `ADR-008`):**
+> - **RBAC & Ownership:** All endpoints require `require_auth` (`401` on missing/invalid credentials) with `actor == "candidate"` (`403` otherwise), and scope every read/write strictly to the active candidate profile's `candidate_id` (`404` on unowned IDs).
 > - Every DTO in `/api/v1/candidate/*` returns `origin` (`SYSTEM_SEEDED` | `USER_ENTERED` | `RESUME_EXTRACTED` | `AI_SUGGESTED`), `is_verified: bool`, and `verified_at: datetime | null` (and `source_resume_id: uuid | null` on qualification sections).
-> - Initial seeded Medicaps values start `origin="SYSTEM_SEEDED", is_verified=false` and remain editable.
-> - Editing a previously verified record (`is_verified=true`) resets `is_verified=false, verified_at=null` unless explicitly re-verified; all mutations record before/after provenance snapshots in `audit_logs`.
+> - Initial seeded Medicaps values start `origin="SYSTEM_SEEDED", is_verified=false` and remain editable. Unknown fields (`email`, `current_city`, `current_state`, `start_date`, `graduation_date`, `cgpa`, `percentage`, `active_backlogs`) stay `null` until entered.
+> - Request schemas reject/forbid auto-setting `is_verified=true` or overriding `origin` on create/update; manual edits to verified records reset `is_verified=false, verified_at=null` (promoting `SYSTEM_SEEDED` -> `USER_ENTERED` on field edit while preserving `source_resume_id`), and every mutation + verification transition logs before/after snapshots to `audit_logs`.
 
 | Method & Path | Purpose | Request DTO / Query | Response DTO (`200`/`201`) |
 | :--- | :--- | :--- | :--- |
-| `GET /profile` | Get master profile + section verification counts | — | `CandidateProfileResponse` (incl. `github_url`, `portfolio_url`, `linkedin_url`, `origin`, `is_verified`, `verified_at`, `preferences`, `section_counts` incl. `achievements`, `completeness_score`) |
-| `PUT /profile` | Create or update master profile | `CandidateProfileUpsertRequest` | `CandidateProfileResponse` |
-| `POST /profile/verify` | Explicitly verify candidate core profile fields | `{ "is_verified": true }` | `{ "id": "uuid", "origin": str, "is_verified": true, "verified_at": "datetime" }` |
-| `GET /preferences` / `PUT /preferences` | Read or update 1:1 preferences | `CandidatePreferencesUpsertRequest` | `CandidatePreferencesResponse` |
-| `POST /preferences/verify` | Explicitly verify candidate preferences | `{ "is_verified": true }` | `{ "id": "uuid", "origin": str, "is_verified": true, "verified_at": "datetime" }` |
+| `GET /profile` | Get master profile + section verification counts (idempotently seeds non-fabricated `SYSTEM_SEEDED` baseline if absent) | — | `CandidateProfileResponse` (incl. `github_url`, `portfolio_url`, `linkedin_url`, `origin`, `is_verified`, `verified_at`, `preferences`, `section_counts` incl. `achievements`, `completeness_score`) |
+| `PUT /profile` | Create or update master profile (resets `is_verified=false` on changes) | `CandidateProfileUpsertRequest` | `CandidateProfileResponse` |
+| `POST /profile/verify`, `POST /profile/unverify` | Explicitly verify or unverify candidate core profile fields | `{ "is_verified": true }` *(optional on `/verify`)* | `VerificationStatusResponse` (`id`, `origin`, `is_verified`, `verified_at`) |
+| `GET /preferences` / `PUT /preferences` | Read or update 1:1 preferences (resets `is_verified=false` on changes) | `CandidatePreferencesUpsertRequest` | `CandidatePreferencesResponse` |
+| `POST /preferences/verify`, `POST /preferences/unverify` | Explicitly verify or unverify candidate preferences | `{ "is_verified": true }` *(optional on `/verify`)* | `VerificationStatusResponse` (`id`, `origin`, `is_verified`, `verified_at`) |
 | `GET /availability`, `POST /availability`, `PATCH /availability/{id}`, `DELETE /availability/{id}` | Manage Jan–Apr 2027 & exam blackouts | `CandidateAvailabilityRequest` | `CandidateAvailabilityResponse` / `204` |
 | `GET /skills`, `POST /skills`, `PATCH /skills/{id}`, `DELETE /skills/{id}` | CRUD skills (`origin`, `source_resume_id`, `is_verified`) | `CandidateSkillRequest` | `CandidateSkillResponse` / `204` |
 | `GET /projects`, `POST /projects`, `PATCH /projects/{id}`, `DELETE /projects/{id}` | CRUD projects (`origin`, `source_resume_id`, `is_verified`) | `CandidateProjectRequest` | `CandidateProjectResponse` / `204` |
-| `GET /education`, `POST /education`, `PATCH /education/{id}`, `DELETE /education/{id}` | CRUD education (`degree`, `institution`, `batch_label`, `graduation_date`, `cgpa`, `active_backlogs`, `origin`, `is_verified`) | `CandidateEducationRequest` | `CandidateEducationResponse` / `204` |
+| `GET /education`, `POST /education`, `PATCH /education/{id}`, `DELETE /education/{id}` | CRUD education (`degree`, `institution`, `batch_label`, `expected_graduation_month`, `expected_graduation_year`, `cgpa`, `active_backlogs`, `origin`, `is_verified`) | `CandidateEducationRequest` | `CandidateEducationResponse` / `204` |
 | `GET /experience`, `POST /experience`, `PATCH /experience/{id}`, `DELETE /experience/{id}` | CRUD experience (`origin`, `source_resume_id`, `is_verified`) | `CandidateExperienceRequest` | `CandidateExperienceResponse` / `204` |
 | `GET /certifications`, `POST /certifications`, `PATCH /certifications/{id}`, `DELETE /certifications/{id}` | CRUD certifications (`origin`, `source_resume_id`, `is_verified`) | `CandidateCertificationRequest` | `CandidateCertificationResponse` / `204` |
 | `GET /achievements`, `POST /achievements`, `PATCH /achievements/{achievement_id}`, `DELETE /achievements/{achievement_id}` | CRUD normalized `candidate_achievements` rows (`ADR-007`) | `CandidateAchievementRequest` | `CandidateAchievementResponse` / `204` |
-| `POST /{section}/{item_id}/verify` | Explicitly verify extracted/seeded/edited item (`section` in `availability\|skills\|projects\|education\|experience\|certifications\|achievements`) | `{ "is_verified": true }` | `{ "id": "uuid", "origin": str, "is_verified": true, "verified_at": "datetime" }` |
-| `POST /profile/import-resume/{resume_id}` | Stage extracted resume items (`origin="RESUME_EXTRACTED"\|"AI_SUGGESTED"`, `is_verified=false`, `verified_at=null`, **never overwrites `is_verified=true` records**) | `{ "sections": ["skills", "projects", "education", "experience", "certifications", "achievements"], "overwrite_unverified": true }` | `{ "imported_counts": {...}, "skipped_verified_counts": {...}, "requires_verification": true }` |
+| `POST /{section}/{item_id}/verify`, `POST /{section}/{item_id}/unverify` | Explicitly verify or unverify extracted/seeded/edited item (`section` in `availability\|skills\|projects\|education\|experience\|certifications\|achievements`) | `{ "is_verified": true }` *(optional; `false` unverifies)* | `VerificationStatusResponse` (`id`, `origin`, `is_verified`, `verified_at`) |
+| `POST /profile/import-resume/{resume_id}` | *(Deferred to `P1-05`)* Stage extracted resume items (`origin="RESUME_EXTRACTED"\|"AI_SUGGESTED"`, `is_verified=false`, `verified_at=null`, **never overwrites `is_verified=true` records**) | `{ "sections": ["skills", "projects", "education", "experience", "certifications", "achievements"], "overwrite_unverified": true }` | `{ "imported_counts": {...}, "skipped_verified_counts": {...}, "requires_verification": true }` |
 
 ### 4.2 Companies Module (`/api/v1/companies`)
 | Method & Path | Purpose | Request / Query | Response |
@@ -321,11 +322,12 @@ CareerPilot AI is a single-user platform supporting two interchangeable credenti
 
 | Method & Path | Purpose | Request / Query | Response |
 | :--- | :--- | :--- | :--- |
-| `POST /resumes/upload` | Upload PDF/DOCX (`max 10 MiB`, ZIP-bomb & encryption checked) with `is_master=false` & run deterministic baseline parse | `multipart/form-data` (`file`, `version_label`) | `201` `ResumeDetailResponse` |
-| `GET /resumes` | List candidate resumes (master + versions) | `include_archived: bool = false`, `page`, `page_size` | `PaginatedResponse<ResumeSummaryResponse>` |
-| `GET /resumes/{id}` | Resume detail with `sections[]`, `skills[]`, and `parsed_payload` provenance | — | `ResumeDetailResponse` |
-| `POST /resumes/{id}/extract` | Run or re-run deterministic or consent-gated AI extraction (`GEMINI` requires `GEMINI_ENABLED=true`, `external_ai_consent=true`, and `allow_external_ai=true`) | `{ "mode": "DETERMINISTIC" \| "OLLAMA" \| "GEMINI", "allow_external_ai": false }` | `ResumeDetailResponse` |
+| `POST /resumes/upload` | Upload PDF/DOCX (`max 10 MiB`, extension + MIME + magic-byte + ZIP-bomb & encryption checked) with `is_master=false` & deterministic baseline text/section persistence (`P1-04`) | `multipart/form-data` (`file`, `version_label`) | `201` `ResumeDetailResponse` |
+| `GET /resumes` | List candidate resumes (master + versions) | `include_archived: bool = false`, `page`, `page_size`, `sort_by`, `sort_order` | `PaginatedResponse<ResumeSummaryResponse>` |
+| `GET /resumes/{id}` | Resume detail with `sections[]`, `skills[]`, and provenance metadata (no raw storage filesystem path exposed) | — | `ResumeDetailResponse` |
+| `POST /resumes/{id}/extract` | *(Deferred to `P1-05`)* Run or re-run skill taxonomy & consent-gated AI extraction (`GEMINI` requires `GEMINI_ENABLED=true`, `external_ai_consent=true`, and `allow_external_ai=true`) | `{ "mode": "DETERMINISTIC" \| "OLLAMA" \| "GEMINI", "allow_external_ai": false }` | `ResumeDetailResponse` |
 | `POST /resumes/{id}/set-master` | Atomically designate or replace active master resume (archives prior master; original files preserved) | `{ "confirm_master_designation": true }` | `ResumeSummaryResponse` |
+| `POST /resumes/{id}/archive` | Archive a non-master, non-deleted resume (`409` if `is_master=true`; physical file preserved) | — | `ResumeSummaryResponse` |
 | `DELETE /resumes/{id}` | Soft-delete non-master resume (`409` if `is_master=true`), purge unreferenced physical file (`file_purged_at`), retain `source_resume_id` provenance row | — | `204` |
 | `POST /resumes/{id}/analyze` | ATS keyword & gap analysis against a `job_id` or `target_role` | `{ "job_id": "uuid \| null", "target_role": "str \| null" }` | `201` `ResumeAnalysisResponse` |
 | `POST /resumes/generate` | Generate factual tailored `RESUME_DOCX`/`RESUME_PDF` or `COVER_LETTER_*` from verified profile only | `{ "source_resume_id": "uuid \| null", "job_id": "uuid \| null", "target_role": "str \| null", "doc_types": ["RESUME_DOCX", "RESUME_PDF"], "template_key": "calm_ats_v1" }` | `201` `{ "documents": [GeneratedDocumentResponse] }` |
